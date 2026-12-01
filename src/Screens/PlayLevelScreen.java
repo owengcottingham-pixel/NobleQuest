@@ -81,6 +81,7 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
         // define/setup map
         this.map = createCurrentMap();
         //this.map = new LavaBossLevel(); 
+        //this.map = new TempleLevel();
         checklist = map.getChecklist();
         Point spawn = map.getPlayerStartPosition();
         if (WanderingMonk.hasCheckpoint(map.getClass().getSimpleName())) {

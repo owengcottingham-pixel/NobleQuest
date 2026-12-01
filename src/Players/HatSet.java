@@ -25,7 +25,8 @@ public final class HatSet {
 
     public static final int NONE = -1;
     public static final int CELL_W = 28;
-    public static final int CELL_H = 22;
+    public static final int CELL_H = 42;
+    public static final int ANCHOR_ROW = 21;
 
     // the knight's own cell, needed to mirror the anchor when he faces left
     private static final int KNIGHT_CELL_W = 112;
@@ -34,16 +35,20 @@ public final class HatSet {
     public static final String[] NAMES = {
             "Party Hat",
             "Horned Helm",
-            "Gold Crown"
+            "Gold Crown",
+            "Jester's Cap",
+            "Bigfoot Trapper"
     };
 
     public static final String[] BLURBS = {
             "Somebody has to keep morale up.",
             "Twice the horns, same amount of skull.",
-            "Heavy lies the head, and so on."
+            "Heavy lies the head, and so on.",
+            "Nobody takes you seriously. Perfect.",
+            "He's out there. Now he's on your head."
     };
 
-    public static final int[] PRICES = { 10, 20, 35 };
+    public static final int[] PRICES = { 10, 20, 35 , 25, 25 };
 
     private static final HashMap<String, int[][]> ANCHORS =
             new HashMap<String, int[][]>();
@@ -120,9 +125,8 @@ public final class HatSet {
     }
 
     public static int drawY(int[] anchor) {
-        return anchor[1] - (CELL_H - 1);
-    }
+        return anchor[1] - ANCHOR_ROW;    }
 
-    private HatSet() {
+        private HatSet() {
     }
 }

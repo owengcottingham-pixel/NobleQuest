@@ -44,7 +44,7 @@ public class ShopMenu {
 
     // ---- layout ----
     private static final int PANEL_W = 520;
-    private static final int PANEL_H = 298;
+    private static final int PANEL_H = 390;
     private static final int ROW_H = 46;
     private static final int PAD = 24;
 
