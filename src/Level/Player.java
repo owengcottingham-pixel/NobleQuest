@@ -81,7 +81,6 @@ public abstract class Player extends GameObject {
 
     protected Key DASH_KEY = Key.SHIFT;
 
-    protected Key ATTACK_KEY = Key.J;
 
     //Dash
     public enum PlayerState
@@ -196,12 +195,12 @@ public abstract class Player extends GameObject {
     // or swing the moment the game unpauses.
     // the actions whose keys get locked on use and re-armed on release
     private static final KeyBinds.Action[] REARMED = {
-        KeyBinds.Action.JUMP, KeyBinds.Action.DASH, KeyBinds.Action.ATTACK
+        KeyBinds.Action.JUMP, KeyBinds.Action.DASH, KeyBinds.Action.SWITCH_WEAPON
     };
 
     private static final KeyBinds.Action[] WATCHED = {
         KeyBinds.Action.MOVE_LEFT, KeyBinds.Action.MOVE_RIGHT, KeyBinds.Action.JUMP,
-        KeyBinds.Action.CROUCH, KeyBinds.Action.DASH, KeyBinds.Action.ATTACK
+        KeyBinds.Action.CROUCH, KeyBinds.Action.DASH, KeyBinds.Action.SWITCH_WEAPON
     };
 
     private final EnumMap<KeyBinds.Action, Key[]> lastBinds =
@@ -217,7 +216,6 @@ public abstract class Player extends GameObject {
         JUMP_KEY = KeyBinds.get(KeyBinds.Action.JUMP);
         CROUCH_KEY = KeyBinds.get(KeyBinds.Action.CROUCH);
         DASH_KEY = KeyBinds.get(KeyBinds.Action.DASH);
-        ATTACK_KEY = KeyBinds.get(KeyBinds.Action.ATTACK);
 
         // A key that has only just been bound is locked at once, otherwise
         // still holding it from the Controls menu fires an instant jump or
@@ -293,11 +291,11 @@ public abstract class Player extends GameObject {
             if (attackTimer > 0) {
                 attackTimer--;
             }
-            if (canAttack() && actionPressed(KeyBinds.Action.ATTACK) && attackTimer == 0 && playerState != PlayerState.DASHING) {
+            if (canAttack() && swordPressed() && attackTimer == 0 && playerState != PlayerState.DASHING) {
                 startAttack();
             }
 
-            if (actionPressed(KeyBinds.Action.DASH) && playerState != PlayerState.DASHING && dashCooldownTimer == 0 && !(airGroundState == AirGroundState.AIR && airDashUsed)) {
+            if (canDash() && actionPressed(KeyBinds.Action.DASH) && playerState != PlayerState.DASHING && dashCooldownTimer == 0 && !(airGroundState == AirGroundState.AIR && airDashUsed)) {
                 lockAction(KeyBinds.Action.DASH);
 
                 attackTimer = 0; // dashing cancels an attack
@@ -428,7 +426,7 @@ public abstract class Player extends GameObject {
 
     // player STANDING state logic
     protected void playerStanding() {
-        if (canAttack() && actionPressed(KeyBinds.Action.ATTACK)) {
+        if (canAttack() && swordPressed()) {
             startAttack();
         }
 
@@ -448,7 +446,7 @@ public abstract class Player extends GameObject {
 
     // player WALKING state logic
     protected void playerWalking() {
-        if (canAttack() && actionPressed(KeyBinds.Action.ATTACK)) {
+        if (canAttack() && swordPressed()) {
             startAttack();
             return;
         }
@@ -518,7 +516,6 @@ public abstract class Player extends GameObject {
     }
 
     protected void startAttack() {
-        lockAction(KeyBinds.Action.ATTACK);
         attackTimer = 12;
         
     }
@@ -532,6 +529,15 @@ public abstract class Player extends GameObject {
                     ? PlayerState.WALKING
                     : PlayerState.STANDING;
         }
+    }
+
+    // The Knight turns this off while charging the bow
+    protected boolean canDash() {
+        return true;
+    }
+
+    protected boolean swordPressed() {
+        return false;
     }
 
     protected boolean canAttack() {

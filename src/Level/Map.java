@@ -329,6 +329,11 @@ public abstract class Map {
         return new ArrayList<>();
     }
 
+    // true while the screen is drawn upside down (Level 1's Mirror Land)
+    public boolean isDrawnUpsideDown() {
+    return false;
+    }
+
     public Camera getCamera() {
         return camera;
     }

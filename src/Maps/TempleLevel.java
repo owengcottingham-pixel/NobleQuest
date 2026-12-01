@@ -108,7 +108,7 @@ public class TempleLevel extends Map {
                 .add("Speak to the figure", () -> KeyBinds.label(KeyBinds.Action.INTERACT),
                         p -> p.getBounds().getY2() < 15 * T,
                         p -> monk != null && monk.isDone())
-                .add("Strike the gong", () -> KeyBinds.label(KeyBinds.Action.ATTACK),
+                .add("Strike the gong", () -> "Left Click",
                         p -> monk != null && monk.isDone(),
                         p -> gong != null && gong.hasCalled())
                 .add("Ride the dragon", () -> KeyBinds.label(KeyBinds.Action.INTERACT),

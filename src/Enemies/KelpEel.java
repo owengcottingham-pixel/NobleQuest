@@ -7,6 +7,7 @@ import Engine.ImageLoader;
 import GameObject.Frame;
 import GameObject.Rectangle;
 import GameObject.SpriteSheet;
+import Level.Combat;
 import Level.Enemy;
 import Level.MapEntityStatus;
 import Level.Player;
@@ -25,13 +26,14 @@ public class KelpEel extends Enemy {
     private static final int HEAD_W = 96, HEAD_H = 48;
     private static final int WAIT = 70, EYES_TIME = 50, EYES_LOCK = 18, OUT_TIME = 34, HIDE_AFTER_HIT = 220;
     private static final float LUNGE_SPEED = 16f, RETRACT_SPEED = 5f, FLINCH_SPEED = 18f;
+    private static final int MAX_HEALTH = 3 * Combat.HP_PER_OLD_HIT;
 
     private final float lairX, minY, maxY, reach;
     private final int dir;                 // +1 lunges right, -1 lunges left
     private final BufferedImage headShut, headOpen, body, eyes;
     private State state = State.HIDDEN;
     private float laneY, extend = 0;
-    private int timer = WAIT, tick = 0, health = 3, flash = 0;
+    private int timer = WAIT, tick = 0, health = MAX_HEALTH, flash = 0;
     private boolean flinching = false, wasAttacking = false;
 
     public KelpEel(Point lair, Direction out, float reach, float minY, float maxY) {
@@ -53,7 +55,7 @@ public class KelpEel extends Enemy {
     }
 
     public boolean wasHit() {
-        return health < 3;
+        return health < MAX_HEALTH;
     }
 
     private float headX() {
@@ -118,7 +120,7 @@ public class KelpEel extends Enemy {
         if (out()) {
             boolean attacking = player.isAttacking();
             if (attacking && !wasAttacking && inSwordRange(player)) {
-                hit();
+                hit(true);
             }
             wasAttacking = attacking;
             if (state != State.BEATEN && !flinching && player.getHealth() > 0 && !player.isHurtInvincible() && touches(p)) {
@@ -147,13 +149,13 @@ public class KelpEel extends Enemy {
         float hx = headX() + HEAD_W / 2f;
         float dx = hx - (p.getX1() + p.getWidth() / 2f);
         if (laneY + HEAD_H / 2f < p.getY1() - 20 || laneY - HEAD_H / 2f > p.getY2() + 20) return false;
-        return player.getFacingDirection() == Direction.RIGHT ? (dx > -30 && dx < 120) : (dx < 30 && dx > -120);
+        return player.getFacingDirection() == Direction.RIGHT ? (dx > -30 && dx < 120 + Combat.SWORD_REACH_BONUS) : (dx < 30 && dx > -120 - Combat.SWORD_REACH_BONUS);
     }
 
     @Override
     public boolean hitByBolt(Player player) {
         if (!out() || flinching) return false;
-        hit();
+        hit(false);
         return true;
     }
 
@@ -163,7 +165,7 @@ public class KelpEel extends Enemy {
         if (!out() || flinching) return false;
         float hx = headX();
         if (x >= hx && x <= hx + HEAD_W) {
-            hit();
+            hit(false);
         } else {
             ForestChunk.burst(map, x, y, new int[] { ForestChunk.WISP }, 3, 2f);
         }
@@ -182,9 +184,9 @@ public class KelpEel extends Enemy {
         return out() && !flinching && getBounds().intersects(r);
     }
 
-    private void hit() {
+    private void hit(boolean sword) {
         if (flinching) return;
-        health--;
+        health -= Combat.hit(this, sword);
         flash = 14;
         float hx = headX() + HEAD_W / 2f;
         ForestChunk.burst(map, hx, laneY, new int[] { ForestChunk.WISP, ForestChunk.SPARK }, 10, 4f);

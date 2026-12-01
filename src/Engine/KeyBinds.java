@@ -33,7 +33,7 @@ public final class KeyBinds {
         JUMP("Jump", Key.SPACE, Key.W),
         CROUCH("Crouch", Key.S),
         DASH("Dash", Key.SHIFT),
-        ATTACK("Sword", Key.J),
+        SWITCH_WEAPON("Switch Weapon", Key.Q),
         INTERACT("Talk / Shop / Well", Key.E),
         PAUSE("Pause", Key.ESC),
         TOGGLE_CONTROLS("Hide To-Do List", Key.H);

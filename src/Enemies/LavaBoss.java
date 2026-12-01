@@ -13,6 +13,7 @@ import Level.MapEntityStatus;
 import Level.MapTile;
 import Level.Player;
 import Level.TileType;
+import Level.Combat;
 import Tilesets.LavaBossTileset;
 import Utils.AirGroundState;
 import Utils.Point;
@@ -35,7 +36,7 @@ public class LavaBoss extends Enemy {
     private static final int STAGE_THREE_AIR_TIME = 420;
     private static final int STAGE_THREE_SLAM_COUNT = 6;
     private static final int STAGE_THREE_SLAM_DELAY = 12;
-    private static final int MAX_HEALTH = 20;
+    private static final int MAX_HEALTH = 20 * Combat.HP_PER_OLD_HIT;
     private static final int HIT_COOLDOWN = 24;
     private static final int START_INVULNERABILITY = 150;
     private static final int HEAD_RETURN_INVULNERABILITY = 120;
@@ -400,7 +401,7 @@ public class LavaBoss extends Enemy {
             }
         }
         if (bossStage != BossStage.STAGE_FOUR && player.isAttacking() && intersects(player)) {
-            takeHit(player);
+            takeHit(player, true);
         }
         if (health > 0 && mapEntityStatus != MapEntityStatus.REMOVED) {
             super.update(player);
@@ -1417,7 +1418,7 @@ public class LavaBoss extends Enemy {
             || bossInvulnerabilityTimer > 0) {
             return false;
         }
-        takeHit(player);
+        takeHit(player, false);
         return true;
     }
 
@@ -1427,7 +1428,7 @@ public class LavaBoss extends Enemy {
             || attackState == AttackState.HEAD_RETURNING;
     }
 
-    private void takeHit(Player player) {
+    private void takeHit(Player player, boolean sword) {
         if (bossStage == BossStage.STAGE_FOUR
             || health <= 0
             || hitCooldown > 0
@@ -1436,7 +1437,7 @@ public class LavaBoss extends Enemy {
             return;
         }
 
-        health--;
+        health -= Combat.hit(this, sword);
         hitCooldown = HIT_COOLDOWN;
         if (getStageForHealth(health) != bossStage) {
             stopTileBounces();

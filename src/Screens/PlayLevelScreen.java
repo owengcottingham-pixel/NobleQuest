@@ -16,6 +16,8 @@ import Level.Map;
 import Level.NPC;
 import Level.Player;
 import Level.PlayerListener;
+import Level.DamageNumbers;
+import Level.Combat;
 import Maps.CloudLevel;
 import Maps.LavaBossLevel;
 import Maps.Level1;
@@ -77,6 +79,7 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
     public void initialize() {
         // define/setup map
         this.map = createCurrentMap();
+        DamageNumbers.clear();
         //this.map = new LavaBossLevel(); 
         //this.map = new TempleLevel();
         checklist = map.getChecklist();
@@ -187,8 +190,14 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
                     break;
                 }
 
+                // hit-stop: freeze for a few frames when the sword lands
+                if (Combat.tickHitStop()) {
+                    break;
+                }
+
                 player.update();
                 map.update(player);
+                DamageNumbers.update();
                 if (checklist != null) {
                     checklist.update(player);
                 }
@@ -265,6 +274,7 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
                 map.draw(graphicsHandler);
                 player.draw(graphicsHandler);
                 map.drawOverPlayer(graphicsHandler);
+                DamageNumbers.draw(graphicsHandler, map);
                 drawCoinCounter(graphicsHandler);
                 drawDashBar(graphicsHandler);
                 drawHealthBar(graphicsHandler);
@@ -276,6 +286,7 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
                 map.draw(graphicsHandler);
                 player.draw(graphicsHandler);
                 map.drawOverPlayer(graphicsHandler);
+                DamageNumbers.draw(graphicsHandler, map);
                 drawCoinCounter(graphicsHandler);
                 drawDashBar(graphicsHandler);
                 drawHealthBar(graphicsHandler);

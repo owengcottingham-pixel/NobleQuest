@@ -67,6 +67,8 @@ public final class HatSet {
         ANCHORS.put("DASH", new int[][] { { 64, 29 }, { 67, 31 }, { 67, 31 } });
         ANCHORS.put("SHOOT", new int[][] {
                 { 56, 28 }, { 54, 28 }, { 55, 28 }, { 55, 28 }, { 56, 28 } });
+        ANCHORS.put("CHARGE", new int[][] { { 56, 28 } });
+        ANCHORS.put("RELEASE", new int[][] { { 54, 28 }, { 55, 28 }, { 55, 28 }, { 56, 28 } });
         ANCHORS.put("DEATH", new int[][] { { 51, 28 }, { 51, 30 }, { 60, 34 }, null, null, null });
     }
 
