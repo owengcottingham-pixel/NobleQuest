@@ -11,6 +11,10 @@ import Utils.AirGroundState;
 import Utils.Direction;
 import EnhancedMapTiles.FallingObject;
 
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -112,6 +116,21 @@ public abstract class Player extends GameObject {
 
     public boolean isHurtInvincible() {
         return invincibilityTimer > 0;
+    }
+
+    /*
+     * A hit can flash the knight solid red for a moment. Nothing sets this
+     * on its own -- damage() deliberately leaves it alone, so levels that
+     * do not ask for it behave exactly as they did before.
+     */
+    protected int hurtFlashTimer = 0;
+
+    public void hurtFlash(int frames) {
+        hurtFlashTimer = Math.max(hurtFlashTimer, frames);
+    }
+
+    public boolean isHurtFlashing() {
+        return hurtFlashTimer > 0;
     }
 
     public void damage(int amount) {
@@ -270,6 +289,9 @@ public abstract class Player extends GameObject {
         syncKeyBinds();
         if (invincibilityTimer > 0) {
             invincibilityTimer--;
+        }
+        if (hurtFlashTimer > 0) {
+            hurtFlashTimer--;
         }
         moveAmountX = 0;
         moveAmountY = 0;
@@ -914,10 +936,19 @@ public abstract class Player extends GameObject {
 
         @Override
     public void draw(GraphicsHandler graphicsHandler) {
+        // The red flash wins over the invincibility blink: a sprite that is
+        // simply absent half the time does not read as "that hurt".
+        if (hurtFlashTimer > 0) {
+            drawTintedRed(graphicsHandler);
+            return;
+        }
         if (invincibilityTimer > 0 && (invincibilityTimer / 4) % 2 == 0) {
             return;
         }
+        drawNormally(graphicsHandler);
+    }
 
+    private void drawNormally(GraphicsHandler graphicsHandler) {
         if (playerState == PlayerState.DASHING) {
             float realX = getX();
             float realY = getY();
@@ -933,6 +964,46 @@ public abstract class Player extends GameObject {
 
         super.draw(graphicsHandler);
         drawCosmetics(graphicsHandler);
+    }
+
+    /*
+     * Draws the knight into a small offscreen buffer and then paints every
+     * pixel of him red, keeping his silhouette. Done this way rather than by
+     * tinting the sprite image because the hat and the dash trail are drawn
+     * separately -- recolouring only the body leaves a normally coloured hat
+     * floating on a red knight.
+     */
+    private void drawTintedRed(GraphicsHandler graphicsHandler) {
+        Graphics2D screen = graphicsHandler.getGraphics();
+        int pad = 64;
+        int left = Math.round(getCalibratedXLocation()) - pad;
+        int top = Math.round(getCalibratedYLocation()) - pad;
+        int width = getWidth() + pad * 2;
+        int height = getHeight() + pad * 2;
+        if (width <= 0 || height <= 0) {
+            drawNormally(graphicsHandler);
+            return;
+        }
+
+        BufferedImage buffer = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D bufferGraphics = buffer.createGraphics();
+        bufferGraphics.translate(-left, -top);
+        graphicsHandler.setGraphics(bufferGraphics);
+        drawNormally(graphicsHandler);
+        graphicsHandler.setGraphics(screen);
+        bufferGraphics.dispose();
+
+        Graphics2D tint = buffer.createGraphics();
+        // SrcAtop only lands where the buffer already has the knight in it
+        tint.setComposite(AlphaComposite.SrcAtop);
+        boolean bright = (hurtFlashTimer / 5) % 2 == 0;
+        // part-opaque, so he still reads as the knight rather than as a red
+        // cut-out; the two tones give it a pulse without blinking him out
+        tint.setColor(bright ? new Color(255, 66, 52, 168) : new Color(198, 28, 22, 132));
+        tint.fillRect(0, 0, width, height);
+        tint.dispose();
+
+        screen.drawImage(buffer, left, top, null);
     }
     // Uncomment this to have game draw player's bounds to make it easier to visualize
     /*

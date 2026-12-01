@@ -329,6 +329,16 @@ public abstract class Map {
         return new ArrayList<>();
     }
 
+    /*
+     * Whether the run timer should stop ticking. A level that ends on something
+     * other than walking off the edge -- the cloud level ends when the Book of
+     * Knowledge is taken -- overrides this so the clock stops on the moment of
+     * victory rather than at the end of the award animation.
+     */
+    public boolean stopsRunTimer() {
+        return false;
+    }
+
     public Camera getCamera() {
         return camera;
     }

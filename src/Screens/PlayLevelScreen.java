@@ -69,6 +69,15 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
     private static final int COIN_ICON_GAP = 10;
     private static final int HUD_TOP = 14;
 
+    /*
+     * Speedrun clock. It starts at zero when the play screen is created --
+     * that is once per run, not once per level, so it carries across every
+     * level transition -- and only advances while the game is actually
+     * running, so pauses, intros and the between-level screens are free.
+     * The map decides when it stops: see Map.stopsRunTimer.
+     */
+    protected int runTimerFrames = 0;
+
     public PlayLevelScreen(ScreenCoordinator screenCoordinator) {
         this.screenCoordinator = screenCoordinator;
     }
@@ -160,6 +169,9 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
         switch (playLevelScreenState) {
 
             case RUNNING:
+                if (map == null || !map.stopsRunTimer()) {
+                    runTimerFrames++;
+                }
                 updateKeyLocks();
                 if (KeyBinds.isDown(KeyBinds.Action.TOGGLE_CONTROLS)) {
                     if (!hWasDown) {
@@ -265,6 +277,7 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
                 player.draw(graphicsHandler);
                 map.drawOverPlayer(graphicsHandler);
                 drawCoinCounter(graphicsHandler);
+                drawRunTimer(graphicsHandler);
                 drawDashBar(graphicsHandler);
                 drawHealthBar(graphicsHandler);
                 drawControls(graphicsHandler);
@@ -276,6 +289,7 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
                 player.draw(graphicsHandler);
                 map.drawOverPlayer(graphicsHandler);
                 drawCoinCounter(graphicsHandler);
+                drawRunTimer(graphicsHandler);
                 drawDashBar(graphicsHandler);
                 drawHealthBar(graphicsHandler);
                 drawControls(graphicsHandler);
@@ -400,9 +414,11 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
         // dim the frozen game
         graphicsHandler.drawFilledRectangle(0, 0, w, h, new Color(0, 0, 0, 170));
 
-        // panel
-        int panelW = 420;
-        int panelH = 330;
+        // Panel sized from the window rather than fixed at 420x330, which
+        // the four options plus the hint line overflowed -- "Main Menu" was
+        // drawn through the bottom border with the hint on top of it.
+        int panelW = Math.max(460, Math.min(680, Math.round(w * 0.56f)));
+        int panelH = Math.max(380, Math.min(560, Math.round(h * 0.66f)));
         int panelX = (w - panelW) / 2;
         int panelY = (h - panelH) / 2;
         graphicsHandler.drawFilledRectangleWithBorder(
@@ -410,20 +426,21 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
             new Color(25, 25, 35, 235), Color.white, 3
         );
 
-        drawCenteredText(graphicsHandler, "PAUSED", panelY + 30,
-            new Font("Arial", Font.BOLD, 44), Color.white);
+        drawCenteredText(graphicsHandler, "PAUSED", panelY + Math.round(panelH * 0.14f),
+            new Font("Arial", Font.BOLD, 46), Color.white);
 
-        Font optionFont = new Font("Arial", Font.PLAIN, 28);
-        int optionY = panelY + 120;
+        Font optionFont = new Font("Arial", Font.PLAIN, 30);
+        int optionY = panelY + Math.round(panelH * 0.36f);
+        int optionGap = Math.round(panelH * 0.135f);
         for (int i = 0; i < PAUSE_OPTIONS.length; i++) {
             boolean selected = (i == pauseSelection);
             String label = selected ? "> " + PAUSE_OPTIONS[i] + " <" : PAUSE_OPTIONS[i];
-            drawCenteredText(graphicsHandler, label, optionY + i * 50, optionFont,
+            drawCenteredText(graphicsHandler, label, optionY + i * optionGap, optionFont,
                 selected ? new Color(255, 215, 80) : new Color(200, 200, 200));
         }
 
         drawCenteredText(graphicsHandler, "Up/Down to select   Enter to confirm   Esc to resume",
-            panelY + panelH - 40, new Font("Arial", Font.PLAIN, 14), new Color(170, 170, 170));
+            panelY + panelH - 30, new Font("Arial", Font.PLAIN, 15), new Color(170, 170, 170));
     }
 
     // level transition
@@ -503,6 +520,26 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
     // Coin icon plus a reserved 5-digit field, right edge a fixed margin from the
     // window edge. The field is reserved up front, so the icon and slot 0 never move
     // no matter how many digits the count has.
+    /** mm:ss.cc, centred at the top, between the dash bar and the coins. */
+    private void drawRunTimer(GraphicsHandler graphicsHandler) {
+        String time = formatRunTime(runTimerFrames);
+        Font font = new Font("Consolas", Font.BOLD, 26);
+        int width = graphicsHandler.getGraphics().getFontMetrics(font).stringWidth(time);
+        int x = ScreenManager.getScreenWidth() / 2 - width / 2;
+        graphicsHandler.drawFilledRectangle(
+            x - 14, HUD_TOP - 4, width + 28, 34, new Color(14, 20, 38, 150));
+        graphicsHandler.drawStringWithOutline(
+            time, x, HUD_TOP + 22, font, new Color(255, 236, 170), Color.black, 3);
+    }
+
+    public static String formatRunTime(int frames) {
+        int totalHundredths = Math.round(frames * 100f / 60f);
+        int minutes = totalHundredths / 6000;
+        int seconds = (totalHundredths / 100) % 60;
+        int hundredths = totalHundredths % 100;
+        return String.format("%d:%02d.%02d", minutes, seconds, hundredths);
+    }
+
     private void drawCoinCounter(GraphicsHandler graphicsHandler) {
         int fieldWidth = coinDisplay.fieldWidth(COIN_SLOTS);
         int blockWidth = COIN_ICON_SIZE + COIN_ICON_GAP + fieldWidth;
