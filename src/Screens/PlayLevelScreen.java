@@ -50,7 +50,7 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
     private int introTimer;
 
     protected ScreenCoordinator screenCoordinator;
-    protected int currentLevel = 2;
+    protected int currentLevel = 1;
     protected Map map;
     protected Player player;
     protected PlayLevelScreenState playLevelScreenState;
