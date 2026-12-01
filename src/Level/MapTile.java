@@ -71,4 +71,18 @@ public class MapTile extends MapEntity {
         }
         */
     }
+
+    // true if there's a real (not see-through) pixel at this spot on the map.
+    // Bolts use it so they don't stop in the empty part of a tile or on an invisible wall.
+    public boolean isVisibleAt(float worldX, float worldY) {
+        java.awt.image.BufferedImage image = currentFrame.getImage();
+        float localX = worldX - getX();
+        float localY = worldY - getY();
+        if (localX < 0 || localY < 0 || localX >= getWidth() || localY >= getHeight()) {
+            return false;
+        }
+        int imageX = (int) (localX / getWidth() * image.getWidth());
+        int imageY = (int) (localY / getHeight() * image.getHeight());
+        return (image.getRGB(imageX, imageY) >>> 24) > 40;
+    }
 }

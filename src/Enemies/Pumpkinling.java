@@ -6,6 +6,7 @@ import GameObject.Frame;
 import GameObject.ImageEffect;
 import GameObject.Rectangle;
 import GameObject.SpriteSheet;
+import Level.Combat;
 import Level.Enemy;
 import Level.MapEntity;
 import Level.MapEntityStatus;
@@ -47,6 +48,8 @@ public class Pumpkinling extends Enemy {
 
     @Override
     public boolean hitByBolt(Player player) {
+        if (isPopped()) return true;
+        Combat.bowHit(this);
         player.addCoins(1);
         pop();
         return true;
@@ -56,6 +59,7 @@ public class Pumpkinling extends Enemy {
     public void update(Player player) {
         // one sword hit and he's done
         if (player.isAttacking() && inSwordRange(player)) {
+            Combat.swordHit(this);
             player.addCoins(1);
             pop();
             return;
@@ -93,8 +97,7 @@ public class Pumpkinling extends Enemy {
         float dx = centerX(me) - centerX(p);
         float dy = (me.getY1() + me.getHeight() / 2f) - (p.getY1() + p.getHeight() / 2f);
         if (Math.abs(dy) > 60) return false;
-        return player.getFacingDirection() == Direction.RIGHT ? (dx > -24 && dx < 80) : (dx < 24 && dx > -80);
-    }
+        return player.getFacingDirection() == Direction.RIGHT ? (dx > -24 && dx < 80 + Combat.SWORD_REACH_BONUS) : (dx < 24 && dx > -80 - Combat.SWORD_REACH_BONUS);    }
 
     @Override
     public void touchedPlayer(Player player) {
