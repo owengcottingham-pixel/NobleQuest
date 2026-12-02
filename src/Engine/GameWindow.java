@@ -1,10 +1,15 @@
 package Engine;
 
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 /*
  * The JFrame that holds the GamePanel
@@ -20,8 +25,14 @@ public class GameWindow {
 	private boolean fullscreen;
 	private boolean toggleKeyDown;
 
+	private static final String TITLE = "NobleQuest";
+	private static final String ICON_FILE = "GameIcon.png";
+	// the sizes Windows, macOS and Linux ask for between them
+	private static final int[] ICON_SIZES = { 16, 20, 24, 32, 48, 64, 128, 256 };
+
 	public GameWindow() {
-		gameWindow = new JFrame("Game");
+		gameWindow = new JFrame(TITLE);
+		setWindowIcon();
 		gamePanel = new GamePanel();
 		gamePanel.setFocusable(true);
 		gameWindow.setContentPane(gamePanel);
@@ -33,6 +44,57 @@ public class GameWindow {
 		gamePanel.setupGame();
 		setupFullscreenKeyDispatcher();
 		gamePanel.requestFocusInWindow();
+	}
+
+	/*
+	 * The knight's helm on the title bar, the alt-tab list and the taskbar.
+	 *
+	 * The icon is read straight with ImageIO rather than through ImageLoader,
+	 * because ImageLoader rebuilds every image around the magenta key and
+	 * throws the alpha channel away -- fine for sprites drawn on a map, wrong
+	 * for an icon, which needs real transparency or it sits in a square.
+	 *
+	 * Windows picks whichever size fits the slot it is filling, so it is handed
+	 * the whole set, scaled with nearest neighbour to keep the pixel art sharp;
+	 * only the sizes smaller than the art are smoothed, where sharp would just
+	 * drop every other pixel. macOS takes its dock icon from the Taskbar class
+	 * instead, which does not exist on every platform, hence the guard.
+	 *
+	 * None of this is worth a crash on a machine where the file is missing, so
+	 * a failure leaves the default coffee cup and the game carries on.
+	 */
+	private void setWindowIcon() {
+		try {
+			BufferedImage icon = ImageIO.read(new File(Config.RESOURCES_PATH + ICON_FILE));
+			if (icon == null) {
+				return;
+			}
+			List<Image> sizes = new ArrayList<Image>();
+			for (int size : ICON_SIZES) {
+				sizes.add(scaled(icon, size));
+			}
+			gameWindow.setIconImages(sizes);
+			try {
+				if (Taskbar.isTaskbarSupported()) {
+					Taskbar.getTaskbar().setIconImage(scaled(icon, 256));
+				}
+			} catch (UnsupportedOperationException | SecurityException ignored) {
+				// the dock icon is a nicety; the window icon above is the real one
+			}
+		} catch (Exception e) {
+			System.out.println("Could not load " + ICON_FILE + ", using the default window icon. " + e);
+		}
+	}
+
+	private Image scaled(BufferedImage icon, int size) {
+		BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = out.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+				size >= icon.getWidth() ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
+						: RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		g.drawImage(icon, 0, 0, size, size, null);
+		g.dispose();
+		return out;
 	}
 
 	private void setupWindowMenu() {

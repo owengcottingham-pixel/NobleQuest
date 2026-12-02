@@ -52,6 +52,7 @@ public class LavaBossLevel extends Map {
         if (playerStart != null) {
             playerStartPosition = playerStart.getLocation();
         }
+
     }
 
     private void extendEscapeRun() {

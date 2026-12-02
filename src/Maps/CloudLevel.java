@@ -7,6 +7,7 @@ import EnhancedMapTiles.BouncyPlatform;
 import EnhancedMapTiles.BookOfKnowledge;
 import Engine.GraphicsHandler;
 import Engine.ImageLoader;
+import Engine.MusicPlayer;
 import Engine.ScreenManager;
 import GameObject.Rectangle;
 import Level.EnhancedMapTile;
@@ -74,6 +75,8 @@ public class CloudLevel extends Map {
 
     private static final int CLOUD_SPAWN_GAP = 16;      // frames between each
 
+    private static final String BOSS_THEME = "BossTheme.wav";
+
     // a monk is 105px from his top edge to the soles of his feet, and a cloud
     // shelf's surface sits 9px down inside its tile: 105 - 9 = 96
     private static final int MONK_LIFT = 96;
@@ -114,15 +117,6 @@ public class CloudLevel extends Map {
         { 211, 27, 17 },
     };
 
-    /*
-     * TESTING ONLY -- set this back to false before pushing.
-     *
-     * Starts the player on the last shelf, beside the final wizard, instead of
-     * at the beginning of the run. The parkour is a couple of minutes to cross
-     * and the boss is the part worth iterating on.
-     */
-    private static final boolean SKIP_PARKOUR = false;
-
     private final Random random = new Random();
 
     private CloudGlod glod;
@@ -143,7 +137,7 @@ public class CloudLevel extends Map {
 
         // two rows above the shelf, so the player drops onto it rather than
         // beginning embedded in it
-        MapTile start = SKIP_PARKOUR ? getMapTile(175, 24) : getMapTile(4, 30);
+        MapTile start = getMapTile(4, 30);
         if (start != null) {
             this.playerStartPosition = start.getLocation();
         }
@@ -152,6 +146,7 @@ public class CloudLevel extends Map {
 
         extendIntoArena();
         buildApproachAndFloor();
+
     }
 
     @Override
@@ -167,8 +162,13 @@ public class CloudLevel extends Map {
         summonTimer = 0;
         summonIndex = 0;
         shake = 0f;
+        // the player died and the level is rebuilding: drop his theme and
+        // let the level music back in. The fight starts his again when they
+        // walk into the arena a second time.
+        MusicPlayer.endOverride();
         extendIntoArena();
         buildApproachAndFloor();
+
     }
 
     // ---- the authored run ----------------------------------------------
@@ -364,6 +364,9 @@ public class CloudLevel extends Map {
 
     private void startFight() {
         fightStarted = true;
+        // his theme, from the moment he appears over the arena, taking the
+        // speaker from the level music until the fight is done
+        MusicPlayer.playOverride(BOSS_THEME, 0.75f);
 
         BufferedImage pillar = buildGatePillar();
 
@@ -396,6 +399,7 @@ public class CloudLevel extends Map {
 
     private void finishFight() {
         fightFinished = true;
+        MusicPlayer.endOverride();
         if (leftGate != null) {
             leftGate.open();
         }

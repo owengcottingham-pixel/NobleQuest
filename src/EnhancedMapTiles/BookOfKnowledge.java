@@ -28,8 +28,23 @@ import java.util.HashMap;
 public class BookOfKnowledge extends EnhancedMapTile {
 
     private static final float SCALE = 3f;
-    // the scroll is drawn much larger once it is being awarded
-    private static final float AWARD_SCALE = 6.5f;
+    // the scroll is drawn a little larger on the award card, not blown up to
+    // fill the screen
+    private static final float AWARD_SCALE = 3.6f;
+
+    /*
+     * The award card: a panel sat in the middle of the screen in the same
+     * purple and gold as the textboxes and the window icon, with the level
+     * still visible behind it. It is deliberately not full screen -- covering
+     * everything made it read as a separate end-of-game screen that the level
+     * had cut to, rather than a thing the player had just picked up.
+     */
+    private static final int PANEL_W = 720;
+    private static final int PANEL_H = 260;
+    private static final int PANEL_PAD = 34;
+    private static final Color PANEL_FILL = new Color(30, 24, 49);
+    private static final Color PANEL_EDGE = new Color(214, 170, 92);
+    private static final Color DIM = new Color(8, 10, 22);
     private static final int DESCENT_FRAMES = 110;
     private static final int CLAIM_FRAMES = 150;
     private static final float DESCENT_DISTANCE = 300f;
@@ -109,8 +124,8 @@ public class BookOfKnowledge extends EnhancedMapTile {
                 flyX = getCalibratedXLocation();
                 flyY = getCalibratedYLocation();
             }
-            flyX = approach(flyX, ScreenManager.getScreenWidth() / 2f - awardWidth() / 2f, 4.6f);
-            flyY = approach(flyY, ScreenManager.getScreenHeight() / 2f - 196f, 4.6f);
+            flyX = approach(flyX, scrollSlotX(), 4.6f);
+            flyY = approach(flyY, scrollSlotY(), 4.6f);
             // grows as it comes, so it arrives at award size rather than
             // snapping from a world sprite to a large one
             flyScale = approach(flyScale, AWARD_SCALE, 0.09f);
@@ -132,6 +147,26 @@ public class BookOfKnowledge extends EnhancedMapTile {
 
     private int awardHeight() {
         return Math.round(28 * flyScale);
+    }
+
+    // --- where the card sits, all measured off the panel so the pieces stay
+    // --- together whatever size the window is
+
+    private int panelX() {
+        return ScreenManager.getScreenWidth() / 2 - PANEL_W / 2;
+    }
+
+    private int panelY() {
+        return ScreenManager.getScreenHeight() / 2 - PANEL_H / 2;
+    }
+
+    /* the scroll's resting place: inside the panel, against the left edge */
+    private int scrollSlotX() {
+        return panelX() + PANEL_PAD;
+    }
+
+    private int scrollSlotY() {
+        return panelY() + PANEL_H / 2 - Math.round(28 * AWARD_SCALE) / 2;
     }
 
     private boolean shining() {
@@ -175,48 +210,74 @@ public class BookOfKnowledge extends EnhancedMapTile {
         int alpha = Math.min(255, elapsed * 10);
         int w = ScreenManager.getScreenWidth();
         int h = ScreenManager.getScreenHeight();
+        int px = panelX();
+        int py = panelY();
 
-        // Full screen. The level is over at this point, so there is nothing
-        // behind worth keeping visible, and a band across the middle made the
-        // reward look like a subtitle rather than the end of the level.
+        // The arena stays visible, only knocked back, so the card reads as
+        // something laid over the level rather than a screen the game cut to.
         graphicsHandler.drawFilledRectangle(
-            0, 0, w, h, new Color(10, 15, 30, Math.min(238, alpha)));
+            0, 0, w, h, withAlpha(DIM, Math.min(150, alpha)));
+
+        // a shadow under the panel so it lifts off the clouds behind it
+        graphicsHandler.drawFilledRectangle(
+            px + 6, py + 8, PANEL_W, PANEL_H, withAlpha(DIM, Math.min(120, alpha)));
+        graphicsHandler.drawFilledRectangle(
+            px, py, PANEL_W, PANEL_H, withAlpha(PANEL_FILL, Math.min(242, alpha)));
+        // a double rule for the frame: the outer line in gold, an inner hairline
+        // a few pixels in, which is what makes it look like a made thing rather
+        // than a rectangle with a border
+        border(graphicsHandler, px, py, PANEL_W, PANEL_H, 3,
+            withAlpha(PANEL_EDGE, Math.min(255, alpha)));
+        border(graphicsHandler, px + 9, py + 9, PANEL_W - 18, PANEL_H - 18, 1,
+            withAlpha(PANEL_EDGE, Math.min(90, alpha)));
 
         int scrollW = awardWidth();
         int scrollH = awardHeight();
         int scrollX = Math.round(flyX);
         int scrollY = Math.round(flyY);
-        // a soft surround rather than stacked boxes -- at award size the old
-        // three-step glow read as three hard-edged squares behind the scroll
-        for (int step = 14; step >= 1; step--) {
-            int pad = 7 * step;
-            graphicsHandler.drawFilledRectangle(
-                scrollX - pad, scrollY - pad, scrollW + pad * 2, scrollH + pad * 2,
-                new Color(120, 200, 230, Math.min(alpha, 7)));
-        }
+        // No glow behind it here. Stacked translucent rectangles only blur into
+        // a halo over a dark background; against the panel they showed up as a
+        // pale square sitting behind the scroll.
         graphicsHandler.drawImage(getCurrentFrame().getImage(),
             scrollX, scrollY, scrollW, scrollH);
 
-        int rule = Math.min(230, alpha);
-        centred(graphicsHandler, "THE BOOK OF KNOWLEDGE", h / 2 + 100,
-            new Font("Serif", Font.BOLD, 62), new Color(255, 236, 170, alpha));
+        // the words sit to the right of the scroll, left aligned to their own
+        // column, so the card has a shape instead of three centred lines
+        int textX = scrollSlotX() + scrollW + PANEL_PAD;
+        int baseline = py + 96;
+        graphicsHandler.drawStringWithOutline("AWARDED", textX, py + 58,
+            new Font("Serif", Font.PLAIN, 19),
+            new Color(150, 170, 205, Math.min(210, alpha)),
+            new Color(0, 0, 0, Math.min(210, alpha)), 2);
+        graphicsHandler.drawStringWithOutline("The Book of Knowledge", textX, baseline,
+            new Font("Serif", Font.BOLD, 34),
+            new Color(255, 236, 170, alpha),
+            new Color(0, 0, 0, alpha), 3);
         graphicsHandler.drawFilledRectangle(
-            w / 2 - 210, h / 2 + 124, 420, 2, new Color(150, 225, 240, rule));
-        centred(graphicsHandler, "taken from the eye that guarded it", h / 2 + 168,
-            new Font("Serif", Font.PLAIN, 26), new Color(186, 222, 240, alpha));
-        centred(graphicsHandler, "THE CLOUDS ARE YOURS", h / 2 + 232,
-            new Font("Serif", Font.PLAIN, 22), new Color(140, 170, 205, Math.min(200, alpha)));
+            textX, baseline + 20, PANEL_W - (textX - px) - PANEL_PAD, 2,
+            new Color(150, 225, 240, Math.min(180, alpha)));
+        graphicsHandler.drawStringWithOutline("taken from the eye that guarded it",
+            textX, baseline + 58, new Font("Serif", Font.PLAIN, 21),
+            new Color(186, 222, 240, Math.min(235, alpha)),
+            new Color(0, 0, 0, Math.min(235, alpha)), 2);
+        graphicsHandler.drawStringWithOutline("THE CLOUDS ARE YOURS",
+            textX, baseline + 96, new Font("Serif", Font.PLAIN, 18),
+            new Color(140, 170, 205, Math.min(200, alpha)),
+            new Color(0, 0, 0, Math.min(200, alpha)), 2);
     }
 
-    private void centred(GraphicsHandler graphicsHandler, String text, int y,
-                         Font font, Color colour) {
-        // measured, not estimated from the character count -- guessing the
-        // width of a proportional font puts the title visibly off centre
-        int width = graphicsHandler.getGraphics()
-            .getFontMetrics(font).stringWidth(text);
-        graphicsHandler.drawStringWithOutline(
-            text, ScreenManager.getScreenWidth() / 2 - width / 2, y,
-            font, colour, new Color(0, 0, 0, colour.getAlpha()), 3);
+    private static Color withAlpha(Color colour, int alpha) {
+        return new Color(colour.getRed(), colour.getGreen(), colour.getBlue(),
+            Math.max(0, Math.min(255, alpha)));
+    }
+
+    /* a rectangle outline of the given thickness, drawn as four filled edges */
+    private void border(GraphicsHandler graphicsHandler, int x, int y,
+                        int width, int height, int thickness, Color colour) {
+        graphicsHandler.drawFilledRectangle(x, y, width, thickness, colour);
+        graphicsHandler.drawFilledRectangle(x, y + height - thickness, width, thickness, colour);
+        graphicsHandler.drawFilledRectangle(x, y, thickness, height, colour);
+        graphicsHandler.drawFilledRectangle(x + width - thickness, y, thickness, height, colour);
     }
 
     private static float approach(float current, float target, float step) {

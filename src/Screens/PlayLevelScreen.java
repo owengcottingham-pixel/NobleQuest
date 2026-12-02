@@ -16,8 +16,6 @@ import Level.Map;
 import Level.NPC;
 import Level.Player;
 import Level.PlayerListener;
-import Level.DamageNumbers;
-import Level.Combat;
 import Maps.CloudLevel;
 import Maps.LavaBossLevel;
 import Maps.Level1;
@@ -42,6 +40,11 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
 
     private static final int INTRO_HOLD_TIME = 90;
     private static final int INTRO_FADE_TIME = 60;
+
+    // the music for ordinary play, kept a shade under the boss themes so it
+    // sits behind the game rather than on top of it
+    private static final String LEVEL_THEME = "LevelTheme.wav";
+    private static final float LEVEL_THEME_VOLUME = 0.55f;
 
     // pause menu
     private static final String[] PAUSE_OPTIONS = { "Resume", "Restart Level", "Controls", "Main Menu" };
@@ -88,9 +91,6 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
     public void initialize() {
         // define/setup map
         this.map = createCurrentMap();
-        DamageNumbers.clear();
-        //this.map = new LavaBossLevel(); 
-        //this.map = new TempleLevel();
         checklist = map.getChecklist();
         Point spawn = map.getPlayerStartPosition();
         if (WanderingMonk.hasCheckpoint(map.getClass().getSimpleName())) {
@@ -127,6 +127,19 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
             showIntroOnInit = false;
         } else {
             playLevelScreenState = PlayLevelScreenState.RUNNING;
+        }
+
+        // The background music for play. Asked for on every level load, which
+        // keeps it running unbroken from one level into the next, and brings it
+        // back after a death or a trip to the shop. A boss fight in progress
+        // holds the speaker, so this cannot cut a boss theme off.
+        //
+        // A map can ask for quiet instead -- the monk temple does -- and the
+        // music returns on the next level that wants it.
+        if (map.hasLevelMusic()) {
+            Engine.MusicPlayer.playLevelTheme(LEVEL_THEME, LEVEL_THEME_VOLUME);
+        } else {
+            Engine.MusicPlayer.silenceLevelTheme();
         }
     }
 
@@ -202,14 +215,8 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
                     break;
                 }
 
-                // hit-stop: freeze for a few frames when the sword lands
-                if (Combat.tickHitStop()) {
-                    break;
-                }
-
                 player.update();
                 map.update(player);
-                DamageNumbers.update();
                 if (checklist != null) {
                     checklist.update(player);
                 }
@@ -286,7 +293,6 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
                 map.draw(graphicsHandler);
                 player.draw(graphicsHandler);
                 map.drawOverPlayer(graphicsHandler);
-                DamageNumbers.draw(graphicsHandler, map);
                 drawCoinCounter(graphicsHandler);
                 drawRunTimer(graphicsHandler);
                 drawDashBar(graphicsHandler);
@@ -299,7 +305,6 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
                 map.draw(graphicsHandler);
                 player.draw(graphicsHandler);
                 map.drawOverPlayer(graphicsHandler);
-                DamageNumbers.draw(graphicsHandler, map);
                 drawCoinCounter(graphicsHandler);
                 drawRunTimer(graphicsHandler);
                 drawDashBar(graphicsHandler);
@@ -666,6 +671,8 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
     }
 
     public void goBackToMenu() {
+        // whatever was playing belongs to the level, not to the menu
+        Engine.MusicPlayer.stopAll();
         WanderingMonk.clearCheckpoint();
         screenCoordinator.setGameState(GameState.MENU);
     }
