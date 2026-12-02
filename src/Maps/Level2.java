@@ -17,22 +17,29 @@ import EnhancedMapTiles.StoneBarrier;
 import EnhancedMapTiles.SuperBouncyPlatform;
 import Engine.ImageLoader;
 import Engine.GraphicsHandler;
+import Engine.ScreenManager;
 import GameObject.Rectangle;
 import Level.Enemy;
 import Level.EnhancedMapTile;
 import Level.Map;
 import Level.MapTile;
+import Level.NPC;
 import Level.Player;
 import Level.TileType;
+import NPCs.WanderingMonk;
 import Tilesets.Level2Tileset;
 import Utils.Direction;
-import Utils.LightRays;
 import Utils.Point;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Paint;
+import java.awt.RadialGradientPaint;
 import java.util.ArrayList;
 
 public class Level2 extends Map {
     private int lightingTick;
+    private static final Color CAVE_SHADE = new Color(8, 15, 29, 68);
 
     public Level2() {
         super("Level2_map.txt", new Level2Tileset());
@@ -51,7 +58,75 @@ public class Level2 extends Map {
     @Override
     public void draw(GraphicsHandler graphicsHandler) {
         super.draw(graphicsHandler);
-        LightRays.draw(graphicsHandler, Math.round(camera.getX()), lightingTick, tile -> true);
+        graphicsHandler.drawFilledRectangle(0, 0,
+            ScreenManager.getScreenWidth(), ScreenManager.getScreenHeight(), CAVE_SHADE);
+        drawCrackLight(graphicsHandler);
+        drawFirelight(graphicsHandler);
+    }
+
+    private void drawCrackLight(GraphicsHandler graphicsHandler) {
+        int tileWidth = tileset.getScaledSpriteWidth();
+        int tileHeight = tileset.getScaledSpriteHeight();
+        int radius = 96;
+        int firstX = (int) Math.floor((camera.getX() - radius) / tileWidth);
+        int lastX = (int) Math.floor((camera.getX() + ScreenManager.getScreenWidth() + radius) / tileWidth);
+        int firstY = (int) Math.floor((camera.getY() - radius) / tileHeight);
+        int lastY = (int) Math.floor((camera.getY() + ScreenManager.getScreenHeight() + radius) / tileHeight);
+        Graphics2D graphics = graphicsHandler.getGraphics();
+        Paint oldPaint = graphics.getPaint();
+
+        for (int y = firstY; y <= lastY; y++) {
+            for (int x = firstX; x <= lastX; x++) {
+                MapTile tile = getMapTile(x, y);
+                if (tile == null || (tile.getTileIndex() != Level2Tileset.FULL_FIRE_STONE_TILE_INDEX
+                    && tile.getTileIndex() != Level2Tileset.HALF_FIRE_STONE_TILE_INDEX)) {
+                    continue;
+                }
+                float centerX = tile.getX() - camera.getX() + tileWidth / 2f;
+                float centerY = tile.getY() - camera.getY() + tileHeight / 2f;
+                graphics.setPaint(new RadialGradientPaint(centerX, centerY, radius,
+                    new float[] { 0f, 1f },
+                    new Color[] { new Color(255, 125, 45, 28), new Color(255, 125, 45, 0) }));
+                graphics.fillOval(Math.round(centerX - radius), Math.round(centerY - radius),
+                    radius * 2, radius * 2);
+            }
+        }
+        graphics.setPaint(oldPaint);
+    }
+
+    private void drawFirelight(GraphicsHandler graphicsHandler) {
+        Graphics2D graphics = graphicsHandler.getGraphics();
+        Paint oldPaint = graphics.getPaint();
+        float flicker = 0.88f + 0.12f * (float) Math.sin(lightingTick * 0.13f);
+        int glowAlpha = Math.round(76 * flicker);
+        float radius = 216f;
+
+        for (MapTile tile : getAnimatedMapTiles()) {
+            float centerX = tile.getX() - camera.getX() + tile.getWidth() / 2f;
+            float centerY = tile.getY() - camera.getY() + tile.getHeight() / 2f;
+            graphics.setPaint(new RadialGradientPaint(
+                centerX, centerY, radius,
+                new float[] { 0f, 0.38f, 1f },
+                new Color[] {
+                    new Color(255, 164, 83, glowAlpha),
+                    new Color(244, 112, 47, glowAlpha / 2),
+                    new Color(244, 112, 47, 0)
+                }
+            ));
+            graphics.fillOval(
+                Math.round(centerX - radius), Math.round(centerY - radius),
+                Math.round(radius * 2), Math.round(radius * 2)
+            );
+        }
+        graphics.setPaint(oldPaint);
+    }
+
+    @Override
+    public ArrayList<NPC> loadNPCs() {
+        ArrayList<NPC> npcs = new ArrayList<>();
+        npcs.add(new WanderingMonk(getMapTile(80, 145).getLocation().subtractY(58),
+            "The barrier blocks your way, \nyoung knight. Find the lever \nand pull it to clear the path."));
+        return npcs;
     }
 
     @Override
@@ -156,11 +231,6 @@ public class Level2 extends Map {
         addFallingObjectAt(enhancedMapTiles, 37, 160);
         addFallingObjectAt(enhancedMapTiles, 38, 160);
         addFallingObjectAt(enhancedMapTiles, 39, 160);
-        addFallingObjectAt(enhancedMapTiles, 89, 129);
-        addFallingObjectAt(enhancedMapTiles, 91, 129);
-        addFallingObjectAt(enhancedMapTiles, 93, 129);
-
-
         
 
         enhancedMapTiles.add(new BouncyPlatform(
@@ -379,7 +449,7 @@ public class Level2 extends Map {
                 3
         ));
 
-        enhancedMapTiles.add(new CaveEntrance(getMapTile(92, 142).getLocation()));
+        enhancedMapTiles.add(new CaveEntrance(getMapTile(113, 109).getLocation()));
 
         return enhancedMapTiles;
     }

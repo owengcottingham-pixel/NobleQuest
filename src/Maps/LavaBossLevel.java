@@ -107,7 +107,7 @@ public class LavaBossLevel extends Map {
             enhancedTiles.add(new LavaBossPlatform(new Point(
                 location[0] * tileWidth,
                 location[1] * tileHeight
-            )));
+            ), true));
         }
 
         MapTile floorTile = getMapTile(BOSS_TILE_X, FLOOR_TILE_Y);

@@ -27,6 +27,8 @@ public class TileBuilder extends JPanel {
     private boolean placeCoin;
     private String placeObject;     // one of Level.EditorObjects.PLACEABLE's keywords, or null
     private boolean placeLavaBossGate;
+    private EditorPlacement.Kind placeEntity;
+    private Point pathStart;
 
     public TileBuilder(SelectedTileIndexHolder controlPanelHolder, JLabel hoveredTileIndexLabel) {
         setBackground(Colors.MAGENTA);
@@ -70,7 +72,7 @@ public class TileBuilder extends JPanel {
             @Override
             public void mouseDragged(MouseEvent e) {
                 tileHovered(e.getPoint());
-                if (!SwingUtilities.isRightMouseButton(e)) {
+                if (!SwingUtilities.isRightMouseButton(e) && placeEntity == null) {
                     tileSelected(e.getPoint());
                 }
             }
@@ -79,6 +81,7 @@ public class TileBuilder extends JPanel {
 
     public void setMap(Map map) {
         this.map = map;
+        pathStart = null;
         setPreferredSize(new Dimension(map.getWidthPixels(), map.getHeightPixels()));
         repaint();
     }
@@ -108,8 +111,20 @@ public class TileBuilder extends JPanel {
             for (Enemy enemy : map.getEnemies()) {
                 enemy.draw(graphicsHandler);
             }
+            for (EditorPlacement placement : map.getEditorPlacements()) {
+                if (placement.kind == EditorPlacement.Kind.KELP_EEL) {
+                    int x = placement.x * map.getTileset().getScaledSpriteWidth();
+                    int y = placement.y * map.getTileset().getScaledSpriteHeight();
+                    graphicsHandler.drawRectangle(x, y, 48, 48, Color.ORANGE, 3);
+                }
+            }
         }
 
+        if (pathStart != null) {
+            int w = map.getTileset().getScaledSpriteWidth();
+            int h = map.getTileset().getScaledSpriteHeight();
+            graphicsHandler.drawRectangle(pathStart.x * w, pathStart.y * h, w, h, Color.CYAN, 3);
+        }
         if (hoveredMapTile != null) {
             graphicsHandler.drawRectangle(
                     Math.round(hoveredMapTile.getX()) + 2,
@@ -136,6 +151,34 @@ public class TileBuilder extends JPanel {
         }
 
         MapTile selectedMapTile = map.getMapTiles()[selectedTileIndex];
+
+        if (placeEntity != null) {
+            int tileX = Math.round(selectedMapTile.getX()) / map.getTileset().getScaledSpriteWidth();
+            int tileY = Math.round(selectedMapTile.getY()) / map.getTileset().getScaledSpriteHeight();
+            if (pathStart == null && placeEntity.path != EditorPlacement.Path.NONE) {
+                pathStart = new Point(tileX, tileY);
+                hoveredTileIndexLabel.setText("Select the path endpoint (right-click to cancel)");
+            } else {
+                int startX = pathStart == null ? tileX : pathStart.x;
+                int startY = pathStart == null ? tileY : pathStart.y;
+                for (EditorPlacement placed : map.getEditorPlacements()) {
+                    if (placed.kind == placeEntity && placed.x == startX && placed.y == startY) {
+                        pathStart = null;
+                        repaint();
+                        return;
+                    }
+                }
+                try {
+                    map.addEditorPlacement(new EditorPlacement(placeEntity, startX, startY, tileX, tileY, map));
+                    pathStart = null;
+                    hoveredTileIndexLabel.setText("");
+                } catch (IllegalArgumentException ex) {
+                    JOptionPane.showMessageDialog(this, ex.getMessage(), "Invalid placement", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+            repaint();
+            return;
+        }
 
         if (placeDisappearingPlatform) {
             // Avoid placing duplicates on the same tile.
@@ -218,6 +261,26 @@ public class TileBuilder extends JPanel {
 
     // right-click: removes the placed object (spikes, spring, coin...) under the mouse
     private void removeObjectAt(Point point) {
+        if (pathStart != null) {
+            pathStart = null;
+            hoveredTileIndexLabel.setText("");
+            repaint();
+            return;
+        }
+        java.util.ArrayList<EditorPlacement> entities = map.getEditorPlacements();
+        int tileX = point.x / map.getTileset().getScaledSpriteWidth();
+        int tileY = point.y / map.getTileset().getScaledSpriteHeight();
+        for (int i = entities.size() - 1; i >= 0; i--) {
+            EditorPlacement placed = entities.get(i);
+            Rectangle bounds = placed.getEntity().getBounds();
+            if (placed.x == tileX && placed.y == tileY
+                || point.x >= bounds.getX1() && point.x <= bounds.getX2()
+                    && point.y >= bounds.getY1() && point.y <= bounds.getY2()) {
+                map.removeEditorPlacement(placed);
+                repaint();
+                return;
+            }
+        }
         java.util.ArrayList<EnhancedMapTile> placed = map.getEditorEnhancedMapTiles();
         for (int i = placed.size() - 1; i >= 0; i--) {
             EnhancedMapTile tile = placed.get(i);
@@ -227,7 +290,6 @@ public class TileBuilder extends JPanel {
             if (!under && tile instanceof EditorObject) {
                 // or its home tile (a crusher or a sinking pillar may be drawn partway through moving)
                 String[] line = ((EditorObject) tile).editorLine().split(" ");
-                int tileX = point.x / map.getTileset().getScaledSpriteWidth(), tileY = point.y / map.getTileset().getScaledSpriteHeight();
                 under = (int) Math.floor(Float.parseFloat(line[1])) == tileX && (int) Math.floor(Float.parseFloat(line[2])) == tileY;
             }
             if (under) {
@@ -243,7 +305,9 @@ public class TileBuilder extends JPanel {
         if (this.hoveredMapTile != null) {
             int hoveredIndexX = Math.round(this.hoveredMapTile.getX()) / map.getTileset().getScaledSpriteWidth();
             int hoveredIndexY = Math.round(this.hoveredMapTile.getY()) / map.getTileset().getScaledSpriteHeight();
-            hoveredTileIndexLabel.setText("X: " + hoveredIndexX + ", Y: " + hoveredIndexY);
+            hoveredTileIndexLabel.setText(pathStart == null
+                ? "X: " + hoveredIndexX + ", Y: " + hoveredIndexY
+                : "Select endpoint: X: " + hoveredIndexX + ", Y: " + hoveredIndexY);
             repaint();
         }
     }
@@ -327,6 +391,13 @@ public class TileBuilder extends JPanel {
         updatePlacementCursor();
     }
 
+    public void setPlaceEntity(EditorPlacement.Kind kind) {
+        this.placeEntity = kind;
+        this.pathStart = null;
+        updatePlacementCursor();
+        repaint();
+    }
+
     public boolean getPlaceCoin() {
         return placeCoin;
     }
@@ -342,7 +413,7 @@ public class TileBuilder extends JPanel {
     }
 
     private void updatePlacementCursor() {
-        setCursor(new Cursor(placeDisappearingPlatform || placeCoin || placeObject != null || placeLavaBossGate
+        setCursor(new Cursor(placeDisappearingPlatform || placeCoin || placeObject != null || placeLavaBossGate || placeEntity != null
             ? Cursor.CROSSHAIR_CURSOR
             : Cursor.DEFAULT_CURSOR));
     }

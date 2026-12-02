@@ -2,6 +2,7 @@ import Engine.GraphicsHandler;
 import Engine.ScreenManager;
 import Maps.Level2;
 import Players.Knight;
+import Tilesets.Level2Tileset;
 import Utils.LightRays;
 
 import java.awt.AlphaComposite;
@@ -32,8 +33,40 @@ public class Level2LightingTest {
         return false;
     }
 
+    private static void testCrackLight() {
+        Level2 map = new Level2();
+        int x = 120, y = 120;
+        map.getCamera().setX(116 * 48);
+        map.getCamera().setY(116 * 48);
+        map.setMapTile(x, y, map.getTileset().getTile(6).build(x * 48, y * 48));
+        BufferedImage unlit = render(map, true);
+
+        for (int index : new int[] { Level2Tileset.FULL_FIRE_STONE_TILE_INDEX,
+            Level2Tileset.HALF_FIRE_STONE_TILE_INDEX }) {
+            map.getCamera().setX(116 * 48);
+            map.setMapTile(x, y, map.getTileset().getTile(index).build(x * 48, y * 48));
+            BufferedImage lit = render(map, true);
+            int sampleX = 4 * 48 + 24 + 55;
+            int sampleY = 4 * 48 + 24;
+            if (lit.getRGB(sampleX, sampleY) == unlit.getRGB(sampleX, sampleY)) {
+                throw new AssertionError("Cracked tile " + index + " did not light nearby stone");
+            }
+            if (lit.getRGB(sampleX + 200, sampleY) != unlit.getRGB(sampleX + 200, sampleY)) {
+                throw new AssertionError("Cracked tile " + index + " lit distant stone");
+            }
+            map.getCamera().setX((x + 1) * 48);
+            BufferedImage offscreenLight = render(map, true);
+            map.setMapTile(x, y, map.getTileset().getTile(6).build(x * 48, y * 48));
+            BufferedImage offscreenUnlit = render(map, true);
+            if (offscreenLight.getRGB(8, sampleY) == offscreenUnlit.getRGB(8, sampleY)) {
+                throw new AssertionError("Offscreen cracked tile " + index + " did not light the view");
+            }
+        }
+    }
+
     public static void main(String[] args) {
         new ScreenManager().setScreenSize(1050, 794);
+        testCrackLight();
         Level2 map = new Level2();
         for (int y : new int[] { 136, 194 }) {
             map.getCamera().setX(28 * 48);
@@ -45,6 +78,8 @@ public class Level2LightingTest {
         Knight player = new Knight(28 * 48, 194 * 48);
         player.setMap(map);
         map.setAdjustCamera(false);
+        map.getCamera().setX(82 * 48);
+        map.getCamera().setY(142 * 48);
         map.update(player);
         BufferedImage before = render(map, true);
         for (int i = 0; i < 40; i++) map.update(player);

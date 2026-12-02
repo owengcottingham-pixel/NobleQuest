@@ -164,6 +164,10 @@ public abstract class Player extends GameObject {
                         damage(3);
                         return;
                     }
+                    if (tile.getTileType() == TileType.FIRE) {
+                        damage(1);
+                        return;
+                    }
                     if (tile.getTileType() == TileType.LAVA) {
                         if (!isHurtInvincible()) {
                             damage(1);

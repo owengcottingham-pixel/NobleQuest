@@ -62,6 +62,7 @@ public abstract class Map {
     protected ArrayList<EnhancedMapTile> enhancedMapTiles;
     // Enhanced map tiles placed through the map editor and stored in the map file.
     protected ArrayList<EnhancedMapTile> editorEnhancedMapTiles;
+    protected ArrayList<EditorPlacement> editorPlacements;
     protected ArrayList<NPC> npcs;
 
     // if set to false, camera will not move as player moves
@@ -89,16 +90,27 @@ public abstract class Map {
     public void setupMap() {
         this.animatedMapTiles = new ArrayList<>();
         this.editorEnhancedMapTiles = new ArrayList<>();
+        this.editorPlacements = new ArrayList<>();
 
         loadMapFile();
 
         this.enemies = loadEnemies();
+        for (EditorPlacement placement : editorPlacements) {
+            if (placement.getEntity() instanceof Enemy) {
+                this.enemies.add((Enemy) placement.getEntity());
+            }
+        }
         for (Enemy enemy: this.enemies) {
             enemy.setMap(this);
         }
 
         this.enhancedMapTiles = loadEnhancedMapTiles();
         this.enhancedMapTiles.addAll(this.editorEnhancedMapTiles);
+        for (EditorPlacement placement : editorPlacements) {
+            if (placement.getEntity() instanceof EnhancedMapTile) {
+                this.enhancedMapTiles.add((EnhancedMapTile) placement.getEntity());
+            }
+        }
         for (EnhancedMapTile enhancedMapTile: this.enhancedMapTiles) {
             enhancedMapTile.setMap(this);
         }
@@ -190,6 +202,13 @@ public abstract class Map {
                 EnhancedMapTile gate = new LavaBossGate(new Point(x, y));
                 gate.setMap(this);
                 editorEnhancedMapTiles.add(gate);
+            } else if (objectType.equals("EDITOR_ENTITY")) {
+                String rest = fileInput.hasNextLine() ? fileInput.nextLine() : "";
+                try {
+                    editorPlacements.add(EditorPlacement.fromLine((objectType + " " + rest).trim().split("\\s+"), this));
+                } catch (IllegalArgumentException ex) {
+                    throw new IllegalArgumentException("Invalid editor entity in " + mapFileName + ": " + rest, ex);
+                }
             } else {
                 // the rest of the objects the editor can place (spikes, springs...): see EditorObjects.
                 // A line that isn't one of them is skipped, so older/newer files still load.
@@ -381,6 +400,25 @@ public abstract class Map {
 
     public ArrayList<EnhancedMapTile> getEditorEnhancedMapTiles() {
         return editorEnhancedMapTiles;
+    }
+
+    public ArrayList<EditorPlacement> getEditorPlacements() {
+        return editorPlacements;
+    }
+
+    public void addEditorPlacement(EditorPlacement placement) {
+        editorPlacements.add(placement);
+        if (placement.getEntity() instanceof Enemy) {
+            addEnemy((Enemy) placement.getEntity());
+        } else {
+            addEnhancedMapTile((EnhancedMapTile) placement.getEntity());
+        }
+    }
+
+    public void removeEditorPlacement(EditorPlacement placement) {
+        editorPlacements.remove(placement);
+        enemies.remove(placement.getEntity());
+        enhancedMapTiles.remove(placement.getEntity());
     }
     public ArrayList<NPC> getNPCs() {
         return npcs;

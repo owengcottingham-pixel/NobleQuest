@@ -18,7 +18,7 @@ public class LavaEscapeWall extends EnhancedMapTile {
     private static final int TILE_STRIDE = 17;
     private static final int FRAME_COUNT = 5;
     private static final int FRAME_DELAY = 12;
-    private static final float CHASE_SPEED = 3.5f;
+    private static final float CHASE_SPEED = 3.8f;
     private static final float OFFSCREEN_CHASE_SPEED = 10f;
     private static final float CHASE_GAP = 48f;
 

@@ -123,6 +123,7 @@ public class MapCollisionHandler {
                             Math.round(gameObject.getBounds().getY2()) == Math.round(mapTile.getBounds().getY1());
                 case WATER:
                 case LAVA:
+                case FIRE:
                     return false;
                 case SLOPE:
                     // slopes have special collision logic that is handled elsewhere -- they are technically not considered "solid" by the game

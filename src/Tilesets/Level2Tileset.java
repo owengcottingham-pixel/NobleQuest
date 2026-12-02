@@ -11,6 +11,11 @@ import java.util.ArrayList;
 
 // This class represents a "common" tileset of standard tiles defined in the Level2Tileset.png file
 public class Level2Tileset extends Tileset {
+    public static final int FULL_FIRE_STONE_TILE_INDEX = 1;
+    public static final int HALF_FIRE_STONE_TILE_INDEX = 2;
+    public static final int FLAME_TILE_INDEX = 5;
+    public static final int R_BLOCK_TILE_INDEX = 33;
+    public static final int S_BLOCK_TILE_INDEX = 34;
 
     public Level2Tileset() {
         super(ImageLoader.load("Level2Tileset.png"), 16, 16, 3);
@@ -74,30 +79,37 @@ public class Level2Tileset extends Tileset {
         Frame[] Flame = new Frame[] {
                 new FrameBuilder(getSubImage(1, 0), 35)
                         .withScale(tileScale)
+                        .withBounds(3, 3, 10, 12)
                         .build(),
                 new FrameBuilder(getSubImage(1, 1), 35)
                         .withScale(tileScale)
+                        .withBounds(3, 3, 10, 12)
                         .build(),
                 new FrameBuilder(getSubImage(1, 2), 35)
                         .withScale(tileScale)
+                        .withBounds(3, 3, 10, 12)
                         .build(),
                 new FrameBuilder(getSubImage(1, 3), 35)
                         .withScale(tileScale)
+                        .withBounds(3, 3, 10, 12)
                         .build(),
                 new FrameBuilder(getSubImage(2, 0), 35)
                         .withScale(tileScale)
+                        .withBounds(3, 3, 10, 12)
                         .build(),
                 new FrameBuilder(getSubImage(2, 1), 35)
                         .withScale(tileScale)
+                        .withBounds(3, 3, 10, 12)
                         .build(),
                 new FrameBuilder(getSubImage(2, 2), 35)
                         .withScale(tileScale)
+                        .withBounds(3, 3, 10, 12)
                         .build(),
                 
         };
 
         MapTileBuilder FlameTile = new MapTileBuilder(Flame)
-                .withTileType(TileType.PASSABLE);
+                .withTileType(TileType.FIRE);
 
         mapTiles.add(FlameTile);
 
@@ -292,7 +304,7 @@ public class Level2Tileset extends Tileset {
                 .build();
 
         MapTileBuilder RBlockTile = new MapTileBuilder(RBlock)
-                .withTileType(TileType.PASSABLE);
+                .withTileType(TileType.LAVA);
 
         mapTiles.add(RBlockTile);
         //SBlock
@@ -301,7 +313,7 @@ public class Level2Tileset extends Tileset {
                 .build();
 
         MapTileBuilder SBlockTile = new MapTileBuilder(SBlock)
-                .withTileType(TileType.PASSABLE);
+                .withTileType(TileType.LAVA);
 
         mapTiles.add(SBlockTile);
         //TBlock

@@ -11,6 +11,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.Writer;
 import java.util.ArrayList;
 
 public class EditorControlPanel extends JPanel {
@@ -109,49 +110,53 @@ public class EditorControlPanel extends JPanel {
     public void writeSelectedMapToFile() {
         Map map = getSelectedMap();
         String fileName = getSelectedMap().getMapFileName();
-        try {
-            FileWriter fileWriter = new FileWriter(Config.MAP_FILES_PATH + fileName);
-            fileWriter.write(map.getWidth() + " " + map.getHeight() + "\n");
-            MapTile[] mapTiles = map.getMapTiles();
-            for (int i = 0; i < map.getHeight(); i++) {
-                for (int j = 0; j < map.getWidth(); j++) {
-                    fileWriter.write(String.valueOf(mapTiles[j + map.getWidth() * i].getTileIndex()));
-                    if (j < map.getWidth() - 1) {
-                        fileWriter.write(" ");
-                    } else if (i < map.getHeight() - 1) {
-                        fileWriter.write("\n");
-                    }
-                }
-            }
-
-            // Save enhanced objects placed through the editor after the normal tile grid.
-            for (Level.EnhancedMapTile enhancedMapTile : map.getEditorEnhancedMapTiles()) {
-                if (enhancedMapTile instanceof EnhancedMapTiles.Coin) {
-                    fileWriter.write("\nCOIN ");
-                    fileWriter.write(String.valueOf(enhancedMapTile.getX()));
-                    fileWriter.write(" ");
-                    fileWriter.write(String.valueOf(enhancedMapTile.getY()));
-                } else if (enhancedMapTile instanceof EnhancedMapTiles.DisappearingPlatform) {
-                    fileWriter.write("\nDISAPPEARING_PLATFORM ");
-                    fileWriter.write(String.valueOf(enhancedMapTile.getX()));
-                    fileWriter.write(" ");
-                    fileWriter.write(String.valueOf(enhancedMapTile.getY()));
-                    fileWriter.write(" 3 0 6 16 4");
-                } else if (enhancedMapTile instanceof Level.EditorObject) {
-                    // spikes, springs, the spiked ball... (see Level.EditorObjects)
-                    fileWriter.write("\n" + ((Level.EditorObject) enhancedMapTile).editorLine());
-                } else if (enhancedMapTile instanceof EnhancedMapTiles.LavaBossGate) {
-                    fileWriter.write("\nLAVA_BOSS_GATE ");
-                    fileWriter.write(String.valueOf(enhancedMapTile.getX()));
-                    fileWriter.write(" ");
-                    fileWriter.write(String.valueOf(enhancedMapTile.getY()));
-                }
-            }
-
-            fileWriter.close();
+        try (FileWriter fileWriter = new FileWriter(Config.MAP_FILES_PATH + fileName)) {
+            writeMap(map, fileWriter);
         } catch (IOException ex) {
             ex.printStackTrace();
             System.out.println("Unable to save map file! That's really not great!");
+        }
+    }
+
+    public static void writeMap(Map map, Writer fileWriter) throws IOException {
+        fileWriter.write(map.getWidth() + " " + map.getHeight() + "\n");
+        MapTile[] mapTiles = map.getMapTiles();
+        for (int i = 0; i < map.getHeight(); i++) {
+            for (int j = 0; j < map.getWidth(); j++) {
+                fileWriter.write(String.valueOf(mapTiles[j + map.getWidth() * i].getTileIndex()));
+                if (j < map.getWidth() - 1) {
+                    fileWriter.write(" ");
+                } else if (i < map.getHeight() - 1) {
+                    fileWriter.write("\n");
+                }
+            }
+        }
+
+        // Save enhanced objects placed through the editor after the normal tile grid.
+        for (Level.EnhancedMapTile enhancedMapTile : map.getEditorEnhancedMapTiles()) {
+            if (enhancedMapTile instanceof EnhancedMapTiles.Coin) {
+                fileWriter.write("\nCOIN ");
+                fileWriter.write(String.valueOf(enhancedMapTile.getX()));
+                fileWriter.write(" ");
+                fileWriter.write(String.valueOf(enhancedMapTile.getY()));
+            } else if (enhancedMapTile instanceof EnhancedMapTiles.DisappearingPlatform) {
+                fileWriter.write("\nDISAPPEARING_PLATFORM ");
+                fileWriter.write(String.valueOf(enhancedMapTile.getX()));
+                fileWriter.write(" ");
+                fileWriter.write(String.valueOf(enhancedMapTile.getY()));
+                fileWriter.write(" 3 0 6 16 4");
+            } else if (enhancedMapTile instanceof Level.EditorObject) {
+                // spikes, springs, the spiked ball... (see Level.EditorObjects)
+                fileWriter.write("\n" + ((Level.EditorObject) enhancedMapTile).editorLine());
+            } else if (enhancedMapTile instanceof EnhancedMapTiles.LavaBossGate) {
+                fileWriter.write("\nLAVA_BOSS_GATE ");
+                fileWriter.write(String.valueOf(enhancedMapTile.getX()));
+                fileWriter.write(" ");
+                fileWriter.write(String.valueOf(enhancedMapTile.getY()));
+            }
+        }
+        for (Level.EditorPlacement placement : map.getEditorPlacements()) {
+            fileWriter.write("\n" + placement.editorLine());
         }
     }
     public void setMap() {

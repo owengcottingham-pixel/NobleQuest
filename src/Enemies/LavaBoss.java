@@ -4,11 +4,13 @@ import Builders.FrameBuilder;
 import Engine.GraphicsHandler;
 import Engine.ImageLoader;
 import Engine.ScreenManager;
+import EnhancedMapTiles.LavaBossPlatform;
 import EnhancedMapTiles.LavaEscapeWall;
 import GameObject.Frame;
 import GameObject.ImageEffect;
 import GameObject.Rectangle;
 import Level.Enemy;
+import Level.EnhancedMapTile;
 import Level.MapEntityStatus;
 import Level.MapTile;
 import Level.Player;
@@ -36,7 +38,10 @@ public class LavaBoss extends Enemy {
     private static final int STAGE_THREE_AIR_TIME = 420;
     private static final int STAGE_THREE_SLAM_COUNT = 6;
     private static final int STAGE_THREE_SLAM_DELAY = 12;
-    private static final int MAX_HEALTH = 20 * Combat.HP_PER_OLD_HIT;
+    private static final int HEALTH_PER_STAGE = 100;
+    private static final int MAX_HEALTH = 4 * HEALTH_PER_STAGE;
+    // the sword only does this fraction of its usual damage to the boss
+    private static final float SWORD_DAMAGE_SCALE = 0.6f;
     private static final int HIT_COOLDOWN = 24;
     private static final int START_INVULNERABILITY = 150;
     private static final int HEAD_RETURN_INVULNERABILITY = 120;
@@ -432,6 +437,11 @@ public class LavaBoss extends Enemy {
             transformationTimer = TRANSFORMATION_DURATION;
             attackTimer = TRANSFORMATION_DURATION;
             bossInvulnerabilityTimer = TRANSFORMATION_DURATION;
+            for (EnhancedMapTile tile : map.getEnhancedMapTiles()) {
+                if (tile instanceof LavaBossPlatform && ((LavaBossPlatform) tile).isBossArena()) {
+                    ((LavaBossPlatform) tile).vanishForGood();
+                }
+            }
         } else {
             finalStageSequenceStarted = true;
             finalStageShakeTimer = FINAL_STAGE_SHAKE_DURATION;
@@ -1437,7 +1447,11 @@ public class LavaBoss extends Enemy {
             return;
         }
 
-        health -= Combat.hit(this, sword);
+        int damage = Combat.hit(this, sword);
+        if (sword) {
+            damage = Math.max(1, Math.round(damage * SWORD_DAMAGE_SCALE));
+        }
+        health -= damage;
         hitCooldown = HIT_COOLDOWN;
         if (getStageForHealth(health) != bossStage) {
             stopTileBounces();

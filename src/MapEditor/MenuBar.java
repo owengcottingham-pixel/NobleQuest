@@ -1,6 +1,7 @@
 package MapEditor;
 
 import Level.EditorObjects;
+import Level.EditorPlacement;
 
 import javax.swing.*;
 
@@ -45,7 +46,20 @@ public class MenuBar extends JMenuBar {
             group.add(item);
             place.add(item);
         }
+        JMenu platforms = new JMenu("Platforms");
+        JMenu enemies = new JMenu("Enemies");
+        for (EditorPlacement.Kind kind : EditorPlacement.Kind.values()) {
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(kind.label);
+            item.addActionListener(e -> chooseEntity(tileBuilder, kind));
+            group.add(item);
+            (kind.enemy ? enemies : platforms).add(item);
+        }
+        place.add(platforms);
+        place.add(enemies);
         place.addSeparator();
+        JMenuItem pathHelp = new JMenuItem("Moving objects: click start, then endpoint");
+        pathHelp.setEnabled(false);
+        place.add(pathHelp);
         JMenuItem help = new JMenuItem("Right-click a placed object to remove it");
         help.setEnabled(false);
         place.add(help);
@@ -53,10 +67,23 @@ public class MenuBar extends JMenuBar {
     }
 
     private void choose(TileBuilder tileBuilder, String original, String object) {
+        tileBuilder.setPlaceEntity(null);
         tileBuilder.setPlaceCoin("COIN".equals(original));
         tileBuilder.setPlaceDisappearingPlatform("DISAPPEARING_PLATFORM".equals(original));
         tileBuilder.setPlaceObject(object);
         if ((original != null || object != null) && !tileBuilder.getShowEnhancedMapTiles()) {
+            tileBuilder.setShowEnhancedMapTiles(true);
+            showEnchancedMapTiles.setSelected(true);
+        }
+    }
+
+    private void chooseEntity(TileBuilder tileBuilder, EditorPlacement.Kind kind) {
+        choose(tileBuilder, null, null);
+        tileBuilder.setPlaceEntity(kind);
+        if (kind.enemy) {
+            tileBuilder.setShowEnemies(true);
+            showTriggers.setSelected(true);
+        } else {
             tileBuilder.setShowEnhancedMapTiles(true);
             showEnchancedMapTiles.setSelected(true);
         }

@@ -5,6 +5,8 @@ import Engine.Keyboard;
 import Engine.ScreenManager;
 import EnhancedMapTiles.Lever;
 import EnhancedMapTiles.StoneBarrier;
+import EnhancedMapTiles.FallingObject;
+import EnhancedMapTiles.CaveEntrance;
 import Level.EnhancedMapTile;
 import Level.MapCollisionHandler;
 import Level.TileType;
@@ -49,14 +51,30 @@ public class Level2LeverTest {
         Level2 map = new Level2();
         Lever lever = null;
         StoneBarrier barrier = null;
+        CaveEntrance exit = null;
+        int remainingDripstones = 0;
         for (EnhancedMapTile tile : map.getEnhancedMapTiles()) {
-            if (tile instanceof Lever) {
+            if (tile instanceof CaveEntrance) {
+                if (exit != null) throw new AssertionError("Expected one exit cave");
+                exit = (CaveEntrance) tile;
+            } else if (tile instanceof FallingObject) {
+                if (tile.getY() == 129 * 48 && tile.getX() >= 89 * 48 && tile.getX() <= 93 * 48) {
+                    throw new AssertionError("Exit dripstone was not removed");
+                }
+                remainingDripstones++;
+            } else if (tile instanceof Lever) {
                 if (lever != null) throw new AssertionError("Expected one lever");
                 lever = (Lever) tile;
             } else if (tile instanceof StoneBarrier) {
                 if (barrier != null) throw new AssertionError("Expected one stone barrier");
                 barrier = (StoneBarrier) tile;
             }
+        }
+        if (remainingDripstones != 12) {
+            throw new AssertionError("Dripstones elsewhere in Level 2 should remain");
+        }
+        if (exit == null ||                 exit.getX() != 113 * 48 || exit.getY() != 109 * 48) {
+                    throw new AssertionError("Exit cave is not at tile (113, 109)");
         }
         if (lever == null || lever.getX() != 28 * 48 || lever.getY() != 136 * 48
             || lever.getWidth() != 48 || lever.getHeight() != 48
