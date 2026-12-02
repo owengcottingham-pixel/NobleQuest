@@ -137,7 +137,7 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
         // A map can ask for quiet instead -- the monk temple does -- and the
         // music returns on the next level that wants it.
         if (map.hasLevelMusic()) {
-            Engine.MusicPlayer.playLevelTheme(LEVEL_THEME, LEVEL_THEME_VOLUME);
+            Engine.MusicPlayer.playLevelTheme(map.getLevelTheme(), LEVEL_THEME_VOLUME);
         } else {
             Engine.MusicPlayer.silenceLevelTheme();
         }

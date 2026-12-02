@@ -6,6 +6,7 @@ import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
 import javax.sound.sampled.DataLine;
 import javax.sound.sampled.FloatControl;
+import javax.sound.sampled.LineEvent;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -38,6 +39,23 @@ import java.io.InputStream;
  *   endOverride     the fight is over: the level theme comes back by itself.
  */
 public final class MusicPlayer {
+
+    public static final String SWORD_SWING = "SoundEffects/SwordSwingSound.wav";
+    public static final String JUMP = "SoundEffects/JumpSound.wav";
+    public static final String DASH = "SoundEffects/Dash.wav";
+    public static final String HURT = "SoundEffects/HurtSoundEffect.wav";
+    public static final String COIN = "SoundEffects/CoinCollectSound.wav";
+    public static final String BOUNCE = "SoundEffects/BounceSound.wav";
+    public static final String BOUNCY_PLATFORM = "SoundEffects/Bouncy.wav";
+    public static final String GONG = "SoundEffects/Gong.wav";
+    public static final String TARGET_HIT = "SoundEffects/TargetHitSound.wav";
+    public static final String SHOP_PURCHASE = "SoundEffects/ShopPurchaseSound.wav";
+    public static final String MENU_SELECT = "SoundEffects/MenuSelectSound.wav";
+    public static final String LEVEL_COMPLETE = "SoundEffects/LevelCompleteSound.wav";
+    public static final String MIRROR_ENTER = "SoundEffects/Mirror_World_Enter.wav";
+    public static final String MIRROR_EXIT = "SoundEffects/Mirror_World_Exit.wav";
+    public static final String FIREBALL = "SoundEffects/FireBallSoundEffect.wav";
+    public static final String DARK_FOREST_THEME = "SoundEffects/DarkForestTheme.wav";
 
     private static Clip current;
     private static String currentTrack;
@@ -157,6 +175,59 @@ public final class MusicPlayer {
                 && !(problem instanceof IllegalArgumentException);
             System.out.println("Could not play " + fileName + ": " + problem);
             closeQuietly(audio, stream);
+        }
+    }
+
+    /**
+     * Plays a short, non-looping sound without replacing the current music.
+     */
+    public static void playOnce(String fileName, float volumeScale) {
+        if (!audioAvailable) {
+            return;
+        }
+
+        File file = new File(Config.RESOURCES_PATH + fileName);
+        if (!file.exists()) {
+            System.out.println("No sound file at " + file.getPath() + ", carrying on without it.");
+            return;
+        }
+
+        InputStream stream = null;
+        AudioInputStream audio = null;
+        try {
+            stream = new BufferedInputStream(new FileInputStream(file));
+            audio = AudioSystem.getAudioInputStream(stream);
+
+            AudioFormat format = audio.getFormat();
+            if (!AudioSystem.isLineSupported(new DataLine.Info(Clip.class, format))) {
+                AudioFormat fallback = new AudioFormat(
+                    AudioFormat.Encoding.PCM_SIGNED,
+                    format.getSampleRate(), 16, format.getChannels(),
+                    format.getChannels() * 2, format.getSampleRate(), false);
+                if (AudioSystem.isConversionSupported(fallback, format)) {
+                    audio = AudioSystem.getAudioInputStream(fallback, audio);
+                }
+            }
+
+            Clip clip = AudioSystem.getClip();
+            clip.open(audio);
+            setVolume(clip, volumeScale);
+            clip.addLineListener(event -> {
+                if (event.getType() == LineEvent.Type.STOP
+                        || event.getType() == LineEvent.Type.CLOSE) {
+                    Clip finished = (Clip) event.getSource();
+                    try {
+                        finished.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+            clip.setFramePosition(0);
+            clip.start();
+            closeQuietly(audio, stream);
+        } catch (Throwable problem) {
+            closeQuietly(audio, stream);
+            System.out.println("Could not play " + fileName + ": " + problem);
         }
     }
 

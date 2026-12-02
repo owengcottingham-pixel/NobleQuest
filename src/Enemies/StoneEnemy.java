@@ -2,6 +2,7 @@ package Enemies;
 
 import Builders.FrameBuilder;
 import Engine.ImageLoader;
+import Engine.MusicPlayer;
 import GameObject.Frame;
 import GameObject.ImageEffect;
 import GameObject.SpriteSheet;
@@ -82,6 +83,7 @@ public class StoneEnemy extends Goblin {
         );
         int maxDistance = FIREBALL_RANGE_TILES * map.getTileset().getScaledSpriteWidth();
         map.addEnemy(new StoneFireball(fireballLocation, facingDirection, maxDistance));
+        MusicPlayer.playOnce(MusicPlayer.FIREBALL, 0.7f);
     }
 
     @Override

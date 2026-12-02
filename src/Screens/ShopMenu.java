@@ -5,6 +5,7 @@ import Engine.Key;
 import Engine.KeyBinds;
 import Engine.KeyLocker;
 import Engine.Keyboard;
+import Engine.MusicPlayer;
 import Engine.ScreenManager;
 import Level.Player;
 import Players.HatSet;
@@ -162,6 +163,7 @@ public class ShopMenu {
                 return;
             }
             item.owned = true;
+            MusicPlayer.playOnce(MusicPlayer.SHOP_PURCHASE, 0.8f);
         }
 
         if (player.getHat() == item.hat) {

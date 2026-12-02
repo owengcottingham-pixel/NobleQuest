@@ -368,6 +368,11 @@ public abstract class Map {
         return true;
     }
 
+    /** The default level theme. Maps can override this for a distinct score. */
+    public String getLevelTheme() {
+        return "LevelTheme.wav";
+    }
+
     // true while the screen is drawn upside down (Level 1's Mirror Land)
     public boolean isDrawnUpsideDown() {
     return false;

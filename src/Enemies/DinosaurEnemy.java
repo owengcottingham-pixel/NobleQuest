@@ -2,6 +2,7 @@ package Enemies;
 
 import Builders.FrameBuilder;
 import Engine.ImageLoader;
+import Engine.MusicPlayer;
 import GameObject.Frame;
 import GameObject.ImageEffect;
 import GameObject.SpriteSheet;
@@ -133,6 +134,7 @@ public class DinosaurEnemy extends Enemy {
 
             // create Fireball enemy
             Fireball fireball = new Fireball(new Point(fireballX, fireballY), movementSpeed, 60);
+            MusicPlayer.playOnce(MusicPlayer.FIREBALL, 0.7f);
 
             // add fireball enemy to the map for it to spawn in the level
             map.addEnemy(fireball);

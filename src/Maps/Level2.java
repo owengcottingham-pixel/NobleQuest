@@ -38,6 +38,10 @@ import java.awt.RadialGradientPaint;
 import java.util.ArrayList;
 
 public class Level2 extends Map {
+    @Override
+    public String getLevelTheme() {
+        return Engine.MusicPlayer.DARK_FOREST_THEME;
+    }
     private int lightingTick;
     private static final Color CAVE_SHADE = new Color(8, 15, 29, 68);
 

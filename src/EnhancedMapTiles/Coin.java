@@ -3,6 +3,7 @@ package EnhancedMapTiles;
 import Builders.FrameBuilder;
 import Engine.GraphicsHandler;
 import Engine.ImageLoader;
+import Engine.MusicPlayer;
 import Level.EnhancedMapTile;
 import Level.MapEntityStatus;
 import Level.Player;
@@ -30,6 +31,7 @@ public class Coin extends EnhancedMapTile {
 
         if (intersects(player)) {
             player.addCoins(COIN_VALUE);
+            MusicPlayer.playOnce(MusicPlayer.COIN, 0.7f);
             setMapEntityStatus(MapEntityStatus.REMOVED);
             return;
         }

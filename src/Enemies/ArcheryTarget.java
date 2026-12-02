@@ -2,6 +2,7 @@ package Enemies;
 
 import Builders.FrameBuilder;
 import Engine.ImageLoader;
+import Engine.MusicPlayer;
 import GameObject.Frame;
 import GameObject.SpriteSheet;
 import Level.Enemy;
@@ -50,6 +51,7 @@ public class ArcheryTarget extends Enemy {
         }
         if (!hit) {
             hit = true;
+            MusicPlayer.playOnce(MusicPlayer.TARGET_HIT, 0.75f);
             spin = 60;
             Effects.shake(3, 8);
             ForestChunk.burst(map, getX() + 24, getY() + 24, new int[] { ForestChunk.SPARK, ForestChunk.SEED }, 12, 4f);
