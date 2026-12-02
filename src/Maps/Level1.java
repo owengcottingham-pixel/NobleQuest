@@ -43,6 +43,7 @@ import Tilesets.CommonTileset;
 import Utils.AirGroundState;
 import Utils.Direction;
 import Utils.Effects;
+import Utils.LightRays;
 import Utils.Point;
 
 import java.awt.AlphaComposite;
@@ -439,7 +440,9 @@ public class Level1 extends Map {
                 eel.drawEel(graphicsHandler);      // in front of everything else down there
             }
         }
-        drawLightRays(graphicsHandler, camX, camY);
+        int viewRow = (camY + ScreenManager.getScreenHeight() / 2) / 48;
+        LightRays.draw(graphicsHandler, camX, updraftTick,
+            tile -> inForest(tile, viewRow) && inForest(tile - 4, viewRow));
         drawFireflies(graphicsHandler, camX, camY);
         drawButterflies(graphicsHandler, camX, camY);
         drawUpdraft(graphicsHandler, camX, camY);
@@ -615,54 +618,6 @@ public class Level1 extends Map {
         return (n ^ (n >>> 15)) & 0x7fffffff;
     }
 
-
-    private static final int RAY_SPACING = 1150, RAY_IMAGE_W = 420, RAY_IMAGE_H = 820;
-    private static final float RAY_PARALLAX = 0.8f;
-    private static BufferedImage[] rayImages;
-
-    private static BufferedImage makeRay(int seed) {
-        java.util.Random rnd = new java.util.Random(seed);
-        BufferedImage img = new BufferedImage(RAY_IMAGE_W, RAY_IMAGE_H, BufferedImage.TYPE_INT_ARGB);
-        float x0 = 70 + rnd.nextInt(40), slant = 170 + rnd.nextInt(80), topWidth = 100 + rnd.nextInt(60);
-        float p1 = rnd.nextFloat() * 6, p2 = rnd.nextFloat() * 6;
-        for (int y = 0; y < RAY_IMAGE_H; y++) {
-            float t = y / (float) RAY_IMAGE_H;
-            float center = x0 + slant * t, half = topWidth / 2f * (1 + 0.7f * t);
-            float fade = (float) Math.pow(1 - t, 1.15) * Math.min(1, t / 0.06f);
-            for (int x = 0; x < RAY_IMAGE_W; x++) {
-                float d = Math.abs(x - center) / half;
-                if (d >= 1) continue;
-                float profile = (float) Math.pow(Math.cos(d * Math.PI / 2), 2);
-                // leaves in the way: slow wobbly streaks along the beam
-                float dapple = 0.7f + 0.3f * (float) (Math.sin((x - center) * 0.09 + p1 + t * 3) * Math.sin(y * 0.021 + p2));
-                int alpha = Math.round(46 * profile * fade * dapple);
-                if (alpha > 0) {
-                    img.setRGB(x, y, (alpha << 24) | (255 << 16) | (248 << 8) | 214);
-                }
-            }
-        }
-        return img;
-    }
-
-    private void drawLightRays(GraphicsHandler graphicsHandler, int camX, int camY) {
-        if (rayImages == null) {
-            rayImages = new BufferedImage[] { makeRay(3), makeRay(8), makeRay(21) };
-        }
-        int screenW = ScreenManager.getScreenWidth(), screenH = ScreenManager.getScreenHeight();
-        int viewRow = (camY + screenH / 2) / 48;
-        float shifted = camX * RAY_PARALLAX;
-        Graphics2D g = graphicsHandler.getGraphics();
-        Composite old = g.getComposite();
-        for (int i = (int) ((shifted - RAY_IMAGE_W) / RAY_SPACING); i <= (shifted + screenW) / RAY_SPACING; i++) {
-            int screenX = Math.round(i * RAY_SPACING + hash(i, 4) % 400 - shifted);
-            int worldTile = (screenX + camX + RAY_IMAGE_W / 2) / 48;
-            if (!inForest(worldTile, viewRow) || !inForest(worldTile - 4, viewRow)) continue;
-            float breathe = 0.8f + 0.2f * (float) Math.sin(updraftTick * 0.012 + i * 1.7);
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, breathe));
-            graphicsHandler.drawImage(rayImages[Math.abs(i) % rayImages.length], screenX, 0, RAY_IMAGE_W, Math.max(RAY_IMAGE_H, screenH));
-        }
-        g.setComposite(old);
-    }
 
     // a few butterflies round the village at the start
     private static final Color[] BUTTERFLY = {

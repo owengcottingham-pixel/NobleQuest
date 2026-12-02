@@ -11,22 +11,28 @@ import EnhancedMapTiles.DisappearingPlatform;
 import EnhancedMapTiles.FallingObject;
 import EnhancedMapTiles.HorizontalMovingBouncyPlatform;
 import EnhancedMapTiles.HorizontalMovingPlatform;
+import EnhancedMapTiles.Lever;
 import EnhancedMapTiles.StationaryPlatform;
+import EnhancedMapTiles.StoneBarrier;
 import EnhancedMapTiles.SuperBouncyPlatform;
 import Engine.ImageLoader;
+import Engine.GraphicsHandler;
 import GameObject.Rectangle;
 import Level.Enemy;
 import Level.EnhancedMapTile;
 import Level.Map;
 import Level.MapTile;
+import Level.Player;
 import Level.TileType;
 import Tilesets.Level2Tileset;
 import Utils.Direction;
+import Utils.LightRays;
 import Utils.Point;
 
 import java.util.ArrayList;
 
 public class Level2 extends Map {
+    private int lightingTick;
 
     public Level2() {
         super("Level2_map.txt", new Level2Tileset());
@@ -34,6 +40,18 @@ public class Level2 extends Map {
         if (playerStartTile != null) {
             this.playerStartPosition = playerStartTile.getLocation();
         }
+    }
+
+    @Override
+    public void update(Player player) {
+        super.update(player);
+        lightingTick++;
+    }
+
+    @Override
+    public void draw(GraphicsHandler graphicsHandler) {
+        super.draw(graphicsHandler);
+        LightRays.draw(graphicsHandler, Math.round(camera.getX()), lightingTick, tile -> true);
     }
 
     @Override
@@ -110,6 +128,11 @@ public class Level2 extends Map {
     @Override
     public ArrayList<EnhancedMapTile> loadEnhancedMapTiles() {
         ArrayList<EnhancedMapTile> enhancedMapTiles = new ArrayList<>();
+
+        StoneBarrier barrier = new StoneBarrier(getMapTile(89, 138).getLocation(),
+            tileset.getSubImage(0, 0), 5, tileset.getTileScale());
+        enhancedMapTiles.add(barrier);
+        enhancedMapTiles.add(new Lever(getMapTile(28, 136).getLocation(), barrier::open));
 
         MapTile coinTile = getMapTile(29, 138);
         if (coinTile != null) {
