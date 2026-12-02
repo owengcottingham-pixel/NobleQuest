@@ -5,11 +5,13 @@ import Engine.Config;
 import Engine.GraphicsHandler;
 import Engine.ImageLoader;
 import Engine.Mouse;
+import Engine.KeyBinds;
 import GameObject.Frame;
 import GameObject.ImageEffect;
 import GameObject.SpriteSheet;
 import Level.LevelState;
 import Level.Player;
+import Level.Combat;
 import Utils.Direction;
 
 
@@ -49,87 +51,85 @@ public class Knight extends Player {
         momentumYIncrease = .5f;
     }
     
-        // CROSSBOW 
-    private static final int SHOOT_TIME = 26;      // the SHOOT animation
-    private static final int RELEASE_AT = 18;      // bolt flies on frame 1 of SHOOT, after 8 frames of aiming
-    private static final float BOLT_SPEED = 16f;
-    private static final int MAX_ARROWS = 5;
-    private static final int ARROW_RECHARGE_TICKS = 60 * Config.TARGET_FPS;
-    private static final Font ARROW_COUNT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 16);
-    private static final Font BROKEN_POPUP_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 13);
+    // WEAPONS: left click uses whichever one you're holding, Q swaps
+    private boolean holdingBow = false;
+    private boolean mouseWasDown = false;
+    private boolean swordClick = false;
+
+    // CROSSBOW
+    private static final int FULL_CHARGE = 36;            // frames to fully charge
+    private static final int RELEASE_TIME = 18;           // the shooting animation after you let go
+    private static final float MIN_BOLT_SPEED = 9f;       // tap
+    private static final float MAX_BOLT_SPEED = 16f;      // full charge
+    private static final float MAX_BOLT_GRAVITY = 0.35f;  // a tap drops fast...
+    private static final float MIN_BOLT_GRAVITY = 0.04f;  // ...a full charge flies almost straight
+    private static final float NORMAL_WALK_SPEED = 3.5f;
+    private static final float CHARGING_WALK_SPEED = 1.4f;
     private static final BufferedImage ARROW_ICON = ImageLoader.load("Arrow.png", new Color(0, 0, 0, 0));
-    private static final int ARROW_ICON_SIZE = 16;
-    private static final int ARROW_ICON_GAP = 4;
-    private static final int BROKEN_POPUP_DURATION = Config.TARGET_FPS;
+    private int chargeTimer = 0;
     private int shootTimer = 0;
-    private int arrows = MAX_ARROWS;
-    private int arrowRechargeTimer = 0;
-    private int brokenPopupTimer = 0;
     private Direction aimSide = Direction.RIGHT;
     private final ArrayList<CrossbowBolt> bolts = new ArrayList<>();
 
     @Override
     public void update() {
-        if (levelState == LevelState.RUNNING) {
-            if (brokenPopupTimer > 0) {
-                brokenPopupTimer--;
+        // a click is the frame the button goes down, so holding it doesn't keep swinging
+        boolean mouseDown = Mouse.isLeftDown();
+        boolean clicked = mouseDown && !mouseWasDown;
+        mouseWasDown = mouseDown;
+        swordClick = false;
+
+        if (levelState == LevelState.RUNNING && !isFrozen()) {
+            if (actionPressed(KeyBinds.Action.SWITCH_WEAPON)) {
+                lockAction(KeyBinds.Action.SWITCH_WEAPON);
+                holdingBow = !holdingBow;
+                chargeTimer = 0;
+                shootTimer = 0;
             }
-            updateArrowRecharge();
-            if (playerState == Player.PlayerState.DASHING || isAttacking()) {
-                shootTimer = 0;                    // dashing or the sword cancels a shot
-            } else if (shootTimer == 0 && Mouse.isLeftDown() && arrows > 0) {
-                shootTimer = SHOOT_TIME;           // holding the button keeps firing
+            if (holdingBow) {
+                updateBow(mouseDown);
+            } else {
+                swordClick = clicked;
             }
-            if (shootTimer > 0) {
-                aimSide = mouseMapX() < getBounds().getX1() + getBounds().getWidth() / 2f ? Direction.LEFT : Direction.RIGHT;
-                if (shootTimer == RELEASE_AT) {
-                    fireBolt();
-                }
-                shootTimer--;
-            }
+        } else {
+            chargeTimer = 0;
         }
+
+        // slow down while charging
+        walkSpeed = chargeTimer > 0 ? CHARGING_WALK_SPEED : NORMAL_WALK_SPEED;
 
         super.update();
 
         for (int i = bolts.size() - 1; i >= 0; i--) {
             CrossbowBolt bolt = bolts.get(i);
-            boolean wasStuck = bolt.isStuck();
             bolt.update(map, this);
-            if (wasStuck && arrows < MAX_ARROWS) {
-                CrossbowBolt.PickupResult pickupResult = bolt.tryPickup(this);
-                if (pickupResult == CrossbowBolt.PickupResult.RECOVERED) {
-                    arrows++;
-                    if (arrows == MAX_ARROWS) {
-                        arrowRechargeTimer = 0;
-                    }
-                } else if (pickupResult == CrossbowBolt.PickupResult.BROKEN) {
-                    brokenPopupTimer = BROKEN_POPUP_DURATION;
-                }
-            }
             if (bolt.isDone()) {
                 bolts.remove(i);
             }
         }
     }
 
-    private void updateArrowRecharge() {
-        if (arrows == MAX_ARROWS) {
-            arrowRechargeTimer = 0;
+    private void updateBow(boolean mouseDown) {
+        if (shootTimer > 0) {
+            shootTimer--;
+        }
+        if (playerState == Player.PlayerState.DASHING) {
+            chargeTimer = 0;
             return;
         }
-
-        if (++arrowRechargeTimer >= ARROW_RECHARGE_TICKS) {
-            arrows++;
-            arrowRechargeTimer = 0;
+        if (mouseDown && shootTimer == 0) {
+            // charge up
+            chargeTimer = Math.min(chargeTimer + 1, FULL_CHARGE);
+            aimSide = mouseMapX() < getBounds().getX1() + getBounds().getWidth() / 2f ? Direction.LEFT : Direction.RIGHT;
+        } else if (!mouseDown && chargeTimer > 0) {
+            // shoot
+            fireBolt(chargeTimer / (float) FULL_CHARGE);
+            chargeTimer = 0;
+            shootTimer = RELEASE_TIME;
         }
     }
 
-    private void fireBolt() {
-        if (arrows == 0) {
-            return;
-        }
-
-        // the crossbow tip in the SHOOT frames (mirrored when facing left)
+    private void fireBolt(float charge) {
         float tipX = getX() + (aimSide == Direction.RIGHT ? 86 : 26);
         float tipY = getY() + 41;
         float dx = mouseMapX() - tipX;
@@ -140,11 +140,29 @@ public class Knight extends Player {
             dy = 0;
             length = 1;
         }
-        bolts.add(new CrossbowBolt(tipX, tipY, dx / length * BOLT_SPEED, dy / length * BOLT_SPEED));
-        arrows--;
+        float speed = MIN_BOLT_SPEED + (MAX_BOLT_SPEED - MIN_BOLT_SPEED) * charge;
+        float gravity = MAX_BOLT_GRAVITY - (MAX_BOLT_GRAVITY - MIN_BOLT_GRAVITY) * charge;
+        bolts.add(new CrossbowBolt(tipX, tipY, dx / length * speed, dy / length * speed, Combat.bowDamage(charge), gravity));
     }
 
-    // the mouse is in screen pixels, so add the camera to get the spot on the map
+    @Override
+    protected boolean swordPressed() {
+        if (swordClick) {
+            swordClick = false;            // one click = one swing
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    protected boolean canDash() {
+        return chargeTimer == 0;           // no dashing while charging
+    }
+
+    public boolean isHoldingBow() {
+        return holdingBow;
+    }
+
     private float mouseMapX() {
         return Mouse.getX() + map.getCamera().getX();
     }
@@ -156,44 +174,45 @@ public class Knight extends Player {
     @Override
     protected void handlePlayerAnimation() {
         super.handlePlayerAnimation();
-        if (shootTimer > 0) {
+        if (chargeTimer > 0) {
             facingDirection = aimSide;             // face where you're aiming
-            currentAnimationName = aimSide == Direction.RIGHT ? "SHOOT_RIGHT" : "SHOOT_LEFT";
+            currentAnimationName = aimSide == Direction.RIGHT ? "CHARGE_RIGHT" : "CHARGE_LEFT";
+        } else if (shootTimer > 0) {
+            facingDirection = aimSide;
+            currentAnimationName = aimSide == Direction.RIGHT ? "RELEASE_RIGHT" : "RELEASE_LEFT";
         }
     }
 
     @Override
     public void draw(GraphicsHandler graphicsHandler) {
         super.draw(graphicsHandler);
-        drawArrowCount(graphicsHandler);
-        drawBrokenPopup(graphicsHandler);
+        drawWeaponHud(graphicsHandler);
         for (CrossbowBolt bolt : bolts) {
             bolt.draw(graphicsHandler, map);
         }
     }
 
-    private void drawArrowCount(GraphicsHandler graphicsHandler) {
-        String text = arrows + "/" + MAX_ARROWS;
-        int screenX = Math.round(getBounds().getX1() + getBounds().getWidth() / 2f - map.getCamera().getX());
-        int screenY = Math.round(getBounds().getY1() - map.getCamera().getY() - 6);
-        int textWidth = graphicsHandler.getGraphics().getFontMetrics(ARROW_COUNT_FONT).stringWidth(text);
-        int totalWidth = ARROW_ICON_SIZE + ARROW_ICON_GAP + textWidth;
-        int iconX = screenX - totalWidth / 2;
-        int textX = iconX + ARROW_ICON_SIZE + ARROW_ICON_GAP;
-        graphicsHandler.drawImage(ARROW_ICON, iconX, screenY - ARROW_ICON_SIZE + 2, ARROW_ICON_SIZE, ARROW_ICON_SIZE);
-        graphicsHandler.drawStringWithOutline(text, textX, screenY, ARROW_COUNT_FONT, Color.WHITE, Color.BLACK, 2f);
-    }
+    // a little icon over his head for what he's holding, plus the charge bar while charging
+    private void drawWeaponHud(GraphicsHandler graphicsHandler) {
+        int centerX = Math.round(getBounds().getX1() + getBounds().getWidth() / 2f - map.getCamera().getX());
+        int top = Math.round(getBounds().getY1() - map.getCamera().getY()) - 14;
 
-    private void drawBrokenPopup(GraphicsHandler graphicsHandler) {
-        if (brokenPopupTimer <= 0) {
-            return;
+        if (holdingBow) {
+            graphicsHandler.drawImage(ARROW_ICON, centerX - 10, top - 4, 20, 8);
+        } else {
+            graphicsHandler.drawFilledRectangleWithBorder(centerX - 12, top - 2, 6, 4, new Color(110, 70, 40), Color.BLACK, 1);
+            graphicsHandler.drawFilledRectangleWithBorder(centerX - 6, top - 6, 3, 12, new Color(230, 190, 60), Color.BLACK, 1);
+            graphicsHandler.drawFilledRectangleWithBorder(centerX - 3, top - 2, 15, 4, new Color(220, 225, 235), Color.BLACK, 1);
         }
 
-        int screenX = Math.round(getBounds().getX1() + getBounds().getWidth() / 2f - map.getCamera().getX());
-        int screenY = Math.round(getBounds().getY1() - map.getCamera().getY() - ARROW_ICON_SIZE - 12);
-        String text = "Broken";
-        int textX = screenX - graphicsHandler.getGraphics().getFontMetrics(BROKEN_POPUP_FONT).stringWidth(text) / 2;
-        graphicsHandler.drawStringWithOutline(text, textX, screenY, BROKEN_POPUP_FONT, Color.ORANGE, Color.BLACK, 2f);
+        if (chargeTimer > 0) {
+            boolean full = chargeTimer >= FULL_CHARGE;
+            int width = 40;
+            int filled = Math.round(width * chargeTimer / (float) FULL_CHARGE);
+            graphicsHandler.drawFilledRectangle(centerX - width / 2 - 1, top - 15, width + 2, 7, Color.BLACK);
+            graphicsHandler.drawFilledRectangle(centerX - width / 2, top - 14, filled, 5,
+                    full ? new Color(255, 210, 70) : Color.WHITE);
+        }
     }
 
     @Override
@@ -279,6 +298,8 @@ public class Knight extends Player {
             animations.put("SHOOT_" + side,      animate(spriteSheet, 6, 0, new int[] { 8, 3, 5, 5, 5 }, left));
             animations.put("SWIM_STAND_" + side, animate(spriteSheet, 0, 0, new int[] { 10, 10, 10, 10 }, left));
             animations.put("CROUCH_" + side,     animate(spriteSheet, 0, 0, new int[] { 0 }, left));
+            animations.put("CHARGE_" + side,     animate(spriteSheet, 6, 0, new int[] { 0 }, left));
+            animations.put("RELEASE_" + side,    animate(spriteSheet, 6, 1, new int[] { 3, 5, 5, 5 }, left));
             animations.put("DEATH_" + side,      animate(spriteSheet, 7, 0, new int[] { 6, 6, 6, 6, 8, 0 }, left));
         }
 

@@ -15,6 +15,7 @@ import Level.MapEntityStatus;
 import Level.MapTile;
 import Level.Player;
 import Level.TileType;
+import Level.Combat;
 import Utils.Direction;
 import Utils.Point;
 
@@ -35,7 +36,7 @@ public class Gourdzilla extends Enemy {
     private static final State[] PATTERN = { State.CHASE, State.WINDUP, State.ROOTS_SHAKE, State.SPIT, State.CROUCH };
 
     // tuning (frames are at 60fps)
-    private int maxHealth = 6;
+    private int maxHealth = 6 * Combat.HP_PER_OLD_HIT;
     private int health = maxHealth;
     private float gravity = 0.5f;
     private float terminalVelocity = 10f;
@@ -185,7 +186,7 @@ public class Gourdzilla extends Enemy {
 
         // sword hits only land while he's dizzy
         if (player.isAttacking() && inSwordRange(player)) {
-            takeHit(player);
+            takeHit(player, true);
         }
 
         velocityY = Math.min(velocityY + gravity, terminalVelocity);
@@ -196,11 +197,11 @@ public class Gourdzilla extends Enemy {
         super.update(player);
     }
 
-    private void takeHit(Player player) {
+    private void takeHit(Player player, boolean sword) {
         if (state != State.DIZZY || hitCooldown > 0) {
             return;
         }
-        health--;
+        health -= Combat.hit(this, sword);
         hitCooldown = 30;
         if (health <= 0) {
             player.addCoins(25);
@@ -213,7 +214,7 @@ public class Gourdzilla extends Enemy {
 
     @Override
     public boolean hitByBolt(Player player) {
-        takeHit(player);
+        takeHit(player, false);
         return true;
     }
 
@@ -262,7 +263,7 @@ public class Gourdzilla extends Enemy {
         if (Math.abs((b.getY1() + b.getHeight() / 2f) - (p.getY1() + p.getHeight() / 2f)) > 110) {
             return false;
         }
-        float reach = b.getWidth() / 2f + 75;
+        float reach = b.getWidth() / 2f + 75 + Combat.SWORD_REACH_BONUS;
         float dx = bossCenter - playerCenter;
         return player.getFacingDirection() == Direction.RIGHT ? (dx > -30 && dx < reach) : (dx < 30 && dx > -reach);
     }

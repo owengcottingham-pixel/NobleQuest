@@ -99,6 +99,7 @@ public class Level1 extends Map {
         //this.playerStartPosition = getMapTile(85, 82).getLocation();     // spring gauntlet
         //this.playerStartPosition = getMapTile(151, 35).getLocation();    // top of the chute
         //this.playerStartPosition = getMapTile(286, 23).getLocation();    // just before the chase
+        //this.playerStartPosition = getMapTile(384, 23).getLocation();    // just before the arena
 
         this.background = ImageLoader.load("Background.png");
         Effects.reset();
@@ -338,7 +339,7 @@ public class Level1 extends Map {
                 .add("Talk to the monk", () -> KeyBinds.label(KeyBinds.Action.INTERACT),
                         p -> true,
                         p -> KeyBinds.isDown(KeyBinds.Action.INTERACT) && Math.abs(tileX(p) - 12.5f) < 3 && tileY(p) > 66)
-                .add("Slash a bush", () -> KeyBinds.label(KeyBinds.Action.ATTACK),
+                .add("Slash a bush", () -> "Left Click",
                         p -> tileX(p) >= 13,
                         Player::isAttacking)
                 .add("Cut the drawbridge rope", null,
@@ -347,7 +348,7 @@ public class Level1 extends Map {
                 .add("Beat the goblins", null,
                         p -> tileX(p) >= 30 && tileY(p) < 74,
                         p -> meadowGoblins.stream().allMatch(e -> e.getMapEntityStatus() == MapEntityStatus.REMOVED))
-                .add("Shoot the target", () -> "Left Click",
+                .add("Shoot the target", () -> KeyBinds.label(KeyBinds.Action.SWITCH_WEAPON) + "Left Click",
                         p -> tileX(p) >= 36 && tileY(p) < 74,
                         p -> target.isHit())
                 .add("Dash through the wall", () -> KeyBinds.label(KeyBinds.Action.DASH),
@@ -359,10 +360,10 @@ public class Level1 extends Map {
                 .add("Dive into the lake", null,
                         p -> tileX(p) >= 57 && tileY(p) > 76 && !inMirror,
                         p -> dives > 0)
-                .add("Cut the rope down here", () -> KeyBinds.label(KeyBinds.Action.ATTACK),
+                .add("Cut the rope down here", () -> "Left Click",
                         p -> inMirror,
                         p -> mirrorRope.isCut())
-                .add("Hit an eel on the nose", () -> KeyBinds.label(KeyBinds.Action.ATTACK),
+                .add("Hit an eel on the nose", () -> "Left Click",
                         p -> inMirror && tileX(p) >= 65,
                         p -> eels.stream().anyMatch(KelpEel::wasHit))
                 .add("Shoot both targets, quick!", () -> "Left Click",

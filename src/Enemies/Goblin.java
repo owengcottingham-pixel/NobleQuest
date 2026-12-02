@@ -10,6 +10,7 @@ import Level.Enemy;
 import Level.MapEntity;
 import Level.MapEntityStatus;
 import Level.Player;
+import Level.Combat;
 import Utils.AirGroundState;
 import Utils.Direction;
 import Utils.Point;
@@ -27,9 +28,9 @@ public class Goblin extends Enemy {
     protected float terminalVelocityY = 6f;
     protected float movementSpeed = .5f;
 
-    protected int maxHealth = 3;
+    protected int maxHealth = 3 * Combat.HP_PER_OLD_HIT;
     protected int health = maxHealth;
-    protected int swordReach = 85;
+    protected int swordReach = 85 + Combat.SWORD_REACH_BONUS;;
     protected int attackDamage = 1;
 
     protected int hurtTimer = 0;
@@ -37,6 +38,7 @@ public class Goblin extends Enemy {
     protected int knockbackTimer = 0;
     protected int knockbackDuration = 14;
     protected float knockbackSpeed = 4f;
+    protected float knockbackScale = 1f;      // big for the sword, small for the bow
     protected Direction knockbackDirection = Direction.LEFT;
     protected Direction startFacingDirection;
     protected Direction facingDirection;
@@ -92,12 +94,13 @@ public class Goblin extends Enemy {
 
     @Override
     public boolean hitByBolt(Player player) {
-        takeHit(player);
+        takeHit(player, false);
         return true;
     }
 
-    protected void takeHit(Player player) {
-        health--;
+    protected void takeHit(Player player, boolean sword) {
+        health -= Combat.hit(this, sword);
+        knockbackScale = Combat.knockback(sword);
         hurtTimer = hurtDuration;
         knockbackTimer = knockbackDuration;
         knockbackDirection = (getX() < player.getX()) ? Direction.LEFT : Direction.RIGHT;
@@ -147,7 +150,7 @@ public class Goblin extends Enemy {
             hurtTimer--;
         }
         if (player.isAttacking() && hurtTimer == 0 && isInSwordRange(player)) {
-            takeHit(player);
+            takeHit(player, true);
         }
         if (attackCooldownTimer > 0) {
             attackCooldownTimer--;
@@ -167,7 +170,8 @@ public class Goblin extends Enemy {
         if (knockbackTimer > 0) {
             knockbackTimer--;
             attackTimer = 0;                       // taking a hit cancels the swing
-            moveAmountX += knockbackDirection == Direction.RIGHT ? knockbackSpeed : -knockbackSpeed;
+            float push = knockbackSpeed * knockbackScale;
+            moveAmountX += knockbackDirection == Direction.RIGHT ? push : -push;
         } else if (attackTimer > 0) {
             attackTimer--;                          // planted while swinging
             if (attackTimer == strikeFrames) {

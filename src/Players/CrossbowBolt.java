@@ -10,30 +10,34 @@ import Level.EnhancedMapTile;
 import Level.Map;
 import Level.MapEntityStatus;
 import Level.MapTile;
-import Level.NPC;
 import Level.Player;
 import Level.TileType;
+import Level.Combat;
 
 import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.concurrent.ThreadLocalRandom;
+import java.awt.AlphaComposite;
+import java.awt.Composite;
+
 
 public class CrossbowBolt {
     private static final BufferedImage IMAGE = ImageLoader.load("CrossbowBolt.png");
-    private static final int PICKUP_RADIUS = 8;
+    private static final int STUCK_LIFETIME = 90;   // a stuck bolt fades out after 1.5s
 
     private float x, y;                           // the tip of the bolt
-    private final float velocityX, velocityY;
-    private final double angle;
+    private float velocityX, velocityY;
+    double angle;
+    private final int damage;
+    private final float gravity;                  // weak shots drop fast, full charges barely drop
+    private int stuckTime = 0;
     private boolean stuck = false;
     private boolean done = false;
 
-    public enum PickupResult {
-        NONE, RECOVERED, BROKEN
-    }
-
-    public CrossbowBolt(float x, float y, float velocityX, float velocityY) {
+    public CrossbowBolt(float x, float y, float velocityX, float velocityY, int damage, float gravity) {
+        this.damage = damage;
+        this.gravity = gravity;
         this.x = x;
         this.y = y;
         this.velocityX = velocityX;
@@ -47,8 +51,15 @@ public class CrossbowBolt {
 
     public void update(Map map, Player shooter) {
         if (stuck) {
+            if (++stuckTime > STUCK_LIFETIME) {
+                done = true;
+            }
             return;
         }
+
+        // fall a little each frame, and point the bolt the way it's flying
+        velocityY += gravity;
+        angle = Math.atan2(velocityY, velocityX);
 
         // Check each pixel so fast bolts cannot tunnel through thin platform art.
         int steps = Math.max(1, (int) Math.ceil(Math.max(Math.abs(velocityX), Math.abs(velocityY))));
@@ -57,7 +68,7 @@ public class CrossbowBolt {
             float nextY = y + velocityY / steps;
 
             if (map.getTileByPosition(nextX, nextY) == null) {
-                stuck = true;
+                done = true;                   // flew off the map, just get rid of it
                 return;
             }
             x = nextX;
@@ -65,6 +76,7 @@ public class CrossbowBolt {
 
             for (Enemy enemy : map.getActiveEnemies()) {
                 if (enemy.getMapEntityStatus() != MapEntityStatus.REMOVED && contains(enemy.getBounds())) {
+                    Combat.setBoltDamage(damage);
                     enemy.hitByBoltAt(shooter, x, y);
                     done = true;
                     return;
@@ -74,12 +86,6 @@ public class CrossbowBolt {
                 stuck = true;
                 return;
             }
-            for (NPC npc : map.getNPCs()) {
-                if (npc.getMapEntityStatus() != MapEntityStatus.REMOVED && contains(npc.getBounds())) {
-                    stuck = true;
-                    return;
-                }
-            }
         }
     }
 
@@ -87,21 +93,10 @@ public class CrossbowBolt {
         return stuck;
     }
 
-    public PickupResult tryPickup(Player player) {
-        if (!stuck || !new Rectangle(x - PICKUP_RADIUS, y - PICKUP_RADIUS,
-                PICKUP_RADIUS * 2, PICKUP_RADIUS * 2).intersects(player.getBounds())) {
-            return PickupResult.NONE;
-        }
-
-        done = true;
-        return ThreadLocalRandom.current().nextInt(100) < 15
-                ? PickupResult.BROKEN
-                : PickupResult.RECOVERED;
-    }
 
     private boolean hitsSurface(Map map) {
         MapTile tile = map.getTileByPosition(x, y);
-        if (tile.getTileType() == TileType.NOT_PASSABLE) {
+        if (tile.getTileType() == TileType.NOT_PASSABLE && tile.isVisibleAt(x, y)) {
             return true;
         }
         for (EnhancedMapTile enhancedMapTile : map.getEnhancedMapTiles()) {
@@ -117,7 +112,8 @@ public class CrossbowBolt {
                 }
                 continue;
             }
-            if (contains(enhancedMapTile.getBounds())) {
+            // only solid things stop a bolt -- it flies through bushes, ropes and one-way platforms
+            if (enhancedMapTile.getTileType() == TileType.NOT_PASSABLE && contains(enhancedMapTile.getBounds())) {
                 return true;
             }
         }
@@ -133,7 +129,14 @@ public class CrossbowBolt {
         AffineTransform before = g.getTransform();
         g.translate(Math.round(x - map.getCamera().getX()), Math.round(y - map.getCamera().getY()));
         g.rotate(angle);
+        Composite oldComposite = g.getComposite();
+        int fadeStart = STUCK_LIFETIME - 30;
+        if (stuckTime > fadeStart) {
+            float alpha = Math.max(0f, 1f - (stuckTime - fadeStart) / 30f);
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+        }
         g.drawImage(IMAGE, -IMAGE.getWidth(), -IMAGE.getHeight() / 2, null);
+        g.setComposite(oldComposite);
         g.setTransform(before);
-    }
+        }
 }
