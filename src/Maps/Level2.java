@@ -60,6 +60,17 @@ public class Level2 extends Map {
             enemies.add(new MushrumEnemy(mushrumStart, mushrumEnd, Direction.RIGHT));
         }
 
+        for (int x = 62; x <= 77; x += 5) {
+            MapTile start = getMapTile(x, 123);
+            MapTile end = getMapTile(x + 4, 123);
+            // Keep the last mushroom's bounds clear of the wall beyond the spikes.
+            enemies.add(new MushrumEnemy(
+                start.getLocation().subtractY(96),
+                end.getLocation().subtractY(96).subtractX(x == 77 ? 4 : 0),
+                Direction.RIGHT, start.getY() + 8, 20f
+            ));
+        }
+
         MapTile stoneEnemyTile = getMapTile(13, 195);
         if (stoneEnemyTile != null) {
             StoneEnemy stoneEnemy = new StoneEnemy(stoneEnemyTile.getLocation().subtractY(83), Direction.LEFT);
@@ -219,6 +230,14 @@ public class Level2 extends Map {
                 3
         ));
 
+        enhancedMapTiles.add(new StationaryPlatform(
+                ImageLoader.load("GreenPlatform.png"),
+                getMapTile(89, 131).getLocation(),
+                3,
+                new Rectangle(0, 6, 16, 4),
+                2
+        ));
+
 
         enhancedMapTiles.add(new StationaryPlatform(
                 ImageLoader.load("GreenPlatform.png"),
@@ -266,6 +285,13 @@ public class Level2 extends Map {
                 3,
                 new Rectangle(0, 6, 16, 4),
                 2
+        ));
+
+        enhancedMapTiles.add(new SuperBouncyPlatform(
+                ImageLoader.load("SuperBouncyPlatform.png"),
+                getMapTile(91, 144).getLocation(),
+                3,
+                new Rectangle(0, 6, 16, 4)
         ));
 
         MapTile disappearingPlatformStart = getMapTile(12, 185);

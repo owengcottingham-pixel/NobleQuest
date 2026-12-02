@@ -34,6 +34,8 @@ public class MushrumEnemy extends Enemy {
     private final Point startLocation;
     private final Point endLocation;
     private final Direction startDirection;
+    private final Float patrolFloorY;
+    private final float stompBounceForce;
 
     private Direction direction;
     private AirGroundState airGroundState = AirGroundState.AIR;
@@ -47,6 +49,14 @@ public class MushrumEnemy extends Enemy {
     }
 
     public MushrumEnemy(Point startLocation, Point endLocation, Direction direction) {
+        this(startLocation, endLocation, direction, null, STOMP_BOUNCE_FORCE);
+    }
+
+    public MushrumEnemy(Point startLocation, Point endLocation, Direction direction, float patrolFloorY, float stompBounceForce) {
+        this(startLocation, endLocation, direction, Float.valueOf(patrolFloorY), stompBounceForce);
+    }
+
+    private MushrumEnemy(Point startLocation, Point endLocation, Direction direction, Float patrolFloorY, float stompBounceForce) {
         super(
             startLocation.x,
             startLocation.y,
@@ -56,6 +66,8 @@ public class MushrumEnemy extends Enemy {
         this.startLocation = startLocation;
         this.endLocation = endLocation;
         this.startDirection = direction;
+        this.patrolFloorY = patrolFloorY;
+        this.stompBounceForce = stompBounceForce;
         initialize();
     }
 
@@ -82,7 +94,7 @@ public class MushrumEnemy extends Enemy {
             state = State.SMUSHED;
             smushTimer = RESPAWN_FRAMES;
             setCurrentAnimationName(direction == Direction.RIGHT ? "SMUSH_RIGHT" : "SMUSH_LEFT");
-            player.bounce(STOMP_BOUNCE_FORCE);
+            player.bounce(stompBounceForce);
             super.update(player);
             return;
         }
@@ -129,7 +141,15 @@ public class MushrumEnemy extends Enemy {
     }
 
     private void moveWithGravity() {
-        moveYHandleCollision(airGroundState == AirGroundState.GROUND ? 0 : GRAVITY + verticalMomentum);
+        float moveAmountY = airGroundState == AirGroundState.GROUND ? 0 : GRAVITY + verticalMomentum;
+        if (patrolFloorY != null) {
+            moveAmountY = Math.min(moveAmountY, Math.max(0, patrolFloorY - 1 - getBounds().getY2()));
+        }
+        moveYHandleCollision(moveAmountY);
+        if (patrolFloorY != null && getBounds().getY2() >= patrolFloorY - 1) {
+            verticalMomentum = 0;
+            airGroundState = AirGroundState.GROUND;
+        }
         if (airGroundState == AirGroundState.AIR) {
             verticalMomentum = Math.min(verticalMomentum + GRAVITY, MAX_FALL_SPEED);
         }
