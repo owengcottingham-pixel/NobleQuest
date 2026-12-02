@@ -95,7 +95,7 @@ public class Level1 extends Map {
 
     public Level1() {
         super("level1_map.txt", new CommonTileset());
-        this.playerStartPosition = getMapTile(430, 23).getLocation();
+        this.playerStartPosition = getMapTile(14, 71).getLocation();
 
         //this.playerStartPosition = getMapTile(85, 82).getLocation();     // spring gauntlet
         //this.playerStartPosition = getMapTile(151, 35).getLocation();    // top of the chute
