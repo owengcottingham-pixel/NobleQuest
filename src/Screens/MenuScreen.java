@@ -57,6 +57,13 @@ public class MenuScreen extends Screen {
     protected Color normalColor = Color.WHITE;
     protected Color selectedColor = new Color(255, 215, 0);
 
+    /*
+     * SETTINGS opens the same Controls panel the pause menu uses, rather than a
+     * second copy of it. It draws itself over whatever is behind it, so the menu
+     * stays on screen underneath and Esc drops straight back to it.
+     */
+    private final KeyBindMenu keyBindMenu = new KeyBindMenu();
+
     public MenuScreen(ScreenCoordinator screenCoordinator) {
         this.screenCoordinator = screenCoordinator;
     }
@@ -65,7 +72,9 @@ public class MenuScreen extends Screen {
     public void initialize() {
 
         // Load images
-        logo = ImageLoader.load("logo.png");
+        // the file on disk is Logo.PNG: Windows does not care about the case
+        // but Linux and macOS do, and the menu was crashing on them
+        logo = ImageLoader.load("Logo.PNG");
         menuButton = ImageLoader.load("Menubutton.PNG");
         backgroundImage = ImageLoader.load("Background.png");
 
@@ -141,10 +150,24 @@ public class MenuScreen extends Screen {
         keyPressTimer = 0;
 
         keyLocker.lockKey(Key.ENTER);
+        keyBindMenu.close();
     }
 
     @Override
     public void update() {
+
+        // While the Controls panel is up it owns the keyboard: the menu must
+        // not scroll behind it, and Enter in there binds a key rather than
+        // picking a menu item.
+        if (keyBindMenu.isOpen()) {
+            keyBindMenu.update();
+            if (!keyBindMenu.isOpen()) {
+                // closing it must not let the Enter that closed it fall
+                // through and immediately reopen the panel
+                keyLocker.lockKey(Key.ENTER);
+            }
+            return;
+        }
 
         // Move selection down
         if (Keyboard.isKeyDown(Key.DOWN)
@@ -208,7 +231,7 @@ public class MenuScreen extends Screen {
             } else if (currentMenuItemHovered == 1) {
 
                 // SETTINGS
-                // Settings not implemented yet
+                keyBindMenu.open();
 
             } else if (currentMenuItemHovered == 2) {
 
@@ -295,6 +318,10 @@ public class MenuScreen extends Screen {
         playGame.draw(graphicsHandler);
         settings.draw(graphicsHandler);
         credits.draw(graphicsHandler);
+
+        if (keyBindMenu.isOpen()) {
+            keyBindMenu.draw(graphicsHandler);
+        }
     }
 
     private void layoutMenu() {

@@ -32,6 +32,7 @@ public class TempleGong extends EnhancedMapTile {
     private boolean called = false;
     private boolean wasAttacking = false;
     private boolean interactWasDown = true;
+    private boolean playerNear = false;
     private int ringTimer = 0;
     private int tick = 0;
 
@@ -61,16 +62,37 @@ public class TempleGong extends EnhancedMapTile {
         tick++;
         if (ringTimer > 0) ringTimer--;
 
+        playerNear = inSwordRange(player);
+
         boolean attacking = player.isAttacking();
-        boolean swung = attacking && !wasAttacking && inSwordRange(player);
+        boolean swung = attacking && !wasAttacking && playerNear;
         wasAttacking = attacking;
         boolean down = KeyBinds.isDown(KeyBinds.Action.INTERACT);
-        boolean pressed = down && !interactWasDown && intersects(player) && armed;
+        // Interact rings it from anywhere the sword would reach, not only from
+        // inside the stand. With the crossbow out there is no sword swing at
+        // all, so without this the gong could not be rung and the level could
+        // not be finished.
+        boolean pressed = down && !interactWasDown && playerNear && armed;
         interactWasDown = down;
 
         if ((swung || pressed) && !player.isFrozen() && ringTimer < RING_TIME - 30) {
             ring();
         }
+    }
+
+    /*
+     * A crossbow bolt landing on it rings it too. The gong is the one thing in
+     * the game you have to hit to carry on, so every weapon has to work on it:
+     * a player who switched to the bow and never switched back was stuck on the
+     * mountain with the dragon uncalled.
+     *
+     * Returns true so the bolt sticks in the disc rather than flying on.
+     */
+    public boolean hitByBolt() {
+        if (ringTimer < RING_TIME - 30) {
+            ring();
+        }
+        return true;
     }
 
     private boolean inSwordRange(Player player) {
@@ -130,6 +152,19 @@ public class TempleGong extends EnhancedMapTile {
             }
             g.setComposite(old);
             g.setStroke(oldStroke);
+        }
+
+        // Once the monk has asked for it, say in so many words what rings it.
+        // "Strike it" is not obvious when you are holding a crossbow.
+        if (armed && !called && playerNear) {
+            String label = "Left Click or [" + KeyBinds.label(KeyBinds.Action.INTERACT) + "] Strike the gong";
+            g.setFont(new java.awt.Font("Serif", java.awt.Font.BOLD, 16));
+            int w = g.getFontMetrics().stringWidth(label);
+            int cx = x + 24 * SCALE;
+            g.setColor(new Color(20, 16, 30, 200));
+            g.fillRoundRect(cx - w / 2 - 8, y - 34, w + 16, 24, 10, 10);
+            g.setColor(new Color(251, 230, 160));
+            g.drawString(label, cx - w / 2, y - 17);
         }
     }
 }

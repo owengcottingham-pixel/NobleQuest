@@ -32,7 +32,7 @@ public abstract class Player extends GameObject {
 
     // these should be set in a subclass
 
-    protected int coins = 100;
+    protected int coins = 0;
     protected float walkSpeed = 0;
     protected float gravity = 0;
     protected float jumpHeight = 0;
@@ -955,6 +955,7 @@ public abstract class Player extends GameObject {
     }
 
     private void drawNormally(GraphicsHandler graphicsHandler) {
+
         if (playerState == PlayerState.DASHING) {
             float realX = getX();
             float realY = getY();
@@ -971,7 +972,6 @@ public abstract class Player extends GameObject {
         super.draw(graphicsHandler);
         drawCosmetics(graphicsHandler);
     }
-
     /*
      * Draws the knight into a small offscreen buffer and then paints every
      * pixel of him red, keeping his silhouette. Done this way rather than by

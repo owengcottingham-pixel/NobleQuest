@@ -4,6 +4,7 @@ import Engine.GraphicsHandler;
 import Engine.ImageLoader;
 import EnhancedMapTiles.Coin;
 import EnhancedMapTiles.LavaBossPlatform;
+import EnhancedMapTiles.TempleGong;
 import GameObject.Rectangle;
 import Level.Enemy;
 import Level.EnhancedMapTile;
@@ -104,6 +105,13 @@ public class CrossbowBolt {
                 continue;
             }
             if (enhancedMapTile instanceof Coin) {
+                continue;
+            }
+            // the gong is passable, but a bolt still rings it and sticks in it
+            if (enhancedMapTile instanceof TempleGong) {
+                if (contains(enhancedMapTile.getBounds())) {
+                    return ((TempleGong) enhancedMapTile).hitByBolt();
+                }
                 continue;
             }
             if (enhancedMapTile instanceof LavaBossPlatform) {

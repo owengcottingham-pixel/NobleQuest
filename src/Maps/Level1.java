@@ -101,11 +101,14 @@ public class Level1 extends Map {
         //this.playerStartPosition = getMapTile(151, 35).getLocation();    // top of the chute
         //this.playerStartPosition = getMapTile(286, 23).getLocation();    // just before the chase
         //this.playerStartPosition = getMapTile(384, 23).getLocation();    // just before the arena
+        //this.playerStartPosition = getMapTile(418, 23).getLocation();    // just after the arena
+
 
         this.background = ImageLoader.load("Background.png");
         Effects.reset();
         ForestChunk.resetCount();
         Mouse.setFlipY(false);
+
     }
 
     private Point tile(int x, int y) {
@@ -349,7 +352,7 @@ public class Level1 extends Map {
                 .add("Beat the goblins", null,
                         p -> tileX(p) >= 30 && tileY(p) < 74,
                         p -> meadowGoblins.stream().allMatch(e -> e.getMapEntityStatus() == MapEntityStatus.REMOVED))
-                .add("Shoot the target", () -> KeyBinds.label(KeyBinds.Action.SWITCH_WEAPON) + "Left Click",
+                .add("Shoot the target", () -> "Left Click",
                         p -> tileX(p) >= 36 && tileY(p) < 74,
                         p -> target.isHit())
                 .add("Dash through the wall", () -> KeyBinds.label(KeyBinds.Action.DASH),

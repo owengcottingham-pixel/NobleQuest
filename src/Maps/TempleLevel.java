@@ -35,7 +35,7 @@ public class TempleLevel extends Map {
             "No one on foot, that is.\nStrike the temple gong.\nThe old sky dragon still\nanswers it.",
             "Bring the scroll home,\nand the wisdom you came\nfor is yours.",
     };
-    private static final String MONK_REMINDER = "Strike the gong with\nyour sword, young knight.";
+    private static final String MONK_REMINDER = "Strike the gong, young knight.\nYour sword, a bolt, anything.\nIt will answer.";
     private static final String MONK_GO = "The dragon waits for you\nat the cliff's edge. Go!";
 
     private static final int T = 48;
@@ -108,7 +108,7 @@ public class TempleLevel extends Map {
                 .add("Speak to the figure", () -> KeyBinds.label(KeyBinds.Action.INTERACT),
                         p -> p.getBounds().getY2() < 15 * T,
                         p -> monk != null && monk.isDone())
-                .add("Strike the gong", () -> "Left Click",
+                .add("Strike the gong", () -> "Left Click / " + KeyBinds.label(KeyBinds.Action.INTERACT),
                         p -> monk != null && monk.isDone(),
                         p -> gong != null && gong.hasCalled())
                 .add("Ride the dragon", () -> KeyBinds.label(KeyBinds.Action.INTERACT),
@@ -159,6 +159,16 @@ public class TempleLevel extends Map {
         shakeY = offset[1];
         camera.moveX(shakeX);
         camera.moveY(shakeY + lookY);
+    }
+
+    /*
+     * No music up here. The climb to the temple is meant to be quiet -- the
+     * gong and the dragon are the only things worth hearing -- and the music
+     * picks up again when the dragon sets the knight down in the clouds.
+     */
+    @Override
+    public boolean hasLevelMusic() {
+        return false;
     }
 
     @Override

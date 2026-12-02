@@ -60,6 +60,10 @@ public class BossArenaTrigger extends EnhancedMapTile {
             bossSpawned = true;
             if (boss != null) {
                 map.addEnemy(boss);
+                // every boss fight that goes through this trigger gets the
+                // theme, not just the last one. It takes over from the level
+                // music for the length of the fight and hands back after.
+                Engine.MusicPlayer.playOverride("BossTheme.wav", 0.75f);
             }
         }
 
@@ -76,6 +80,7 @@ public class BossArenaTrigger extends EnhancedMapTile {
 
         if (bossSpawned && !finished && (boss == null || boss.getMapEntityStatus() == MapEntityStatus.REMOVED)) {
             finished = true;
+            Engine.MusicPlayer.endOverride();
             for (PumpkinGate gate : gates) {
                 gate.open();
             }
