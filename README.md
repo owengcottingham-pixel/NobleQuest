@@ -12,4 +12,4 @@ Hayden Kwon - Artwork, Coding, Concept Artist
 Luke Supey - Artwork, Coding, Level design, Packaging
 Owen Cottingham - Artwork, Level design, Story, Coding, NOBLE LEADER
 Michael Perrotta - Coding, Audio
-Jeff Savage- Artwork, Level design
+Jeff Savage- Artwork, Level design, Coding
