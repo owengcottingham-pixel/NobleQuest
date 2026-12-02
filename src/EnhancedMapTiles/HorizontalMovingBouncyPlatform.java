@@ -1,6 +1,7 @@
 package EnhancedMapTiles;
 
 import GameObject.Rectangle;
+import Engine.MusicPlayer;
 import Level.Player;
 import Level.TileType;
 import Utils.AirGroundState;
@@ -48,7 +49,8 @@ public class HorizontalMovingBouncyPlatform extends HorizontalMovingPlatform {
             && player.getAirGroundState() == AirGroundState.GROUND;
 
         if (playerOnTop) {
-            player.bounce(bounceForce);
+            MusicPlayer.playOnce(MusicPlayer.BOUNCY_PLATFORM, 0.7f);
+            player.bounce(bounceForce, false);
         }
     }
 }

@@ -2,6 +2,7 @@ package EnhancedMapTiles;
 
 import Builders.FrameBuilder;
 import Engine.GraphicsHandler;
+import Engine.MusicPlayer;
 import GameObject.Rectangle;
 import Level.EnhancedMapTile;
 import Level.Player;
@@ -49,7 +50,8 @@ public class BouncyPlatform extends EnhancedMapTile {
                 && player.getAirGroundState() == AirGroundState.GROUND;
 
         if (playerOnTop) {
-            player.bounce(bounceForce);
+            MusicPlayer.playOnce(MusicPlayer.BOUNCY_PLATFORM, 0.7f);
+            player.bounce(bounceForce, false);
         }
 
         super.update(player);

@@ -4,6 +4,7 @@ import Builders.FrameBuilder;
 import Engine.GraphicsHandler;
 import Engine.ImageLoader;
 import Engine.KeyBinds;
+import Engine.MusicPlayer;
 import GameObject.Rectangle;
 import GameObject.SpriteSheet;
 import Level.EnhancedMapTile;
@@ -104,6 +105,7 @@ public class TempleGong extends EnhancedMapTile {
 
     private void ring() {
         ringTimer = RING_TIME;
+        MusicPlayer.playOnce(MusicPlayer.GONG, 0.85f);
         Effects.shake(armed ? 9 : 4, armed ? 40 : 16);
         if (armed && !called) {
             called = true;

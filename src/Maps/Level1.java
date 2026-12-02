@@ -499,6 +499,7 @@ public class Level1 extends Map {
             ForestChunk.burst(this, cx, WATER_ROW * 48, new int[] { ForestChunk.WISP }, 10, 4f);
             player.setY(player.getY() + (MIRROR_FLOOR * 48 - 1) - b.getY2());
             player.bounce(8f);
+            Engine.MusicPlayer.playOnce(Engine.MusicPlayer.MIRROR_ENTER, 0.8f);
             inMirror = true;
             Mouse.setFlipY(true);
             flash = 18;
@@ -515,6 +516,7 @@ public class Level1 extends Map {
         player.setX(player.getX() + x - (b.getX1() + b.getWidth() / 2f));
         player.setY(player.getY() + (WATER_ROW * 48 + 30) - b.getY2());
         player.bounce(force);
+        Engine.MusicPlayer.playOnce(Engine.MusicPlayer.MIRROR_EXIT, 0.8f);
         inMirror = false;
         Mouse.setFlipY(false);
         mirrorCooldown = 45;

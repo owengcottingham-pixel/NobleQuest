@@ -32,6 +32,10 @@ import Utils.Point;
 import java.util.ArrayList;
 
 public class Level2 extends Map {
+    @Override
+    public String getLevelTheme() {
+        return Engine.MusicPlayer.DARK_FOREST_THEME;
+    }
     private int lightingTick;
 
     public Level2() {

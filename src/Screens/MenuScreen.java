@@ -175,12 +175,14 @@ public class MenuScreen extends Screen {
 
             currentMenuItemHovered++;
             keyPressTimer = 14;
+            MusicPlayer.playOnce(MusicPlayer.MENU_SELECT, 0.65f);
 
         } else if (Keyboard.isKeyDown(Key.UP)
                 && keyPressTimer == 0) {
 
             currentMenuItemHovered--;
             keyPressTimer = 14;
+            MusicPlayer.playOnce(MusicPlayer.MENU_SELECT, 0.65f);
 
         } else if (keyPressTimer > 0) {
             keyPressTimer--;
@@ -219,6 +221,7 @@ public class MenuScreen extends Screen {
                 && Keyboard.isKeyDown(Key.ENTER)) {
 
             keyLocker.lockKey(Key.ENTER);
+            MusicPlayer.playOnce(MusicPlayer.MENU_SELECT, 0.75f);
 
             if (currentMenuItemHovered == 0) {
 

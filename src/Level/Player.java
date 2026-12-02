@@ -5,6 +5,7 @@ import Engine.Key;
 import Engine.KeyBinds;
 import Engine.KeyLocker;
 import Engine.Keyboard;
+import Engine.MusicPlayer;
 import GameObject.GameObject;
 import GameObject.SpriteSheet;
 import Utils.AirGroundState;
@@ -136,6 +137,7 @@ public abstract class Player extends GameObject {
         if (invincibilityTimer > 0) {
             return;
         }
+        MusicPlayer.playOnce(MusicPlayer.HURT, 0.8f);
         health -= amount;
         invincibilityTimer = invincibilityDuration;
 
@@ -351,6 +353,7 @@ public abstract class Player extends GameObject {
 
                 dashTimer = dashDuration;
                 playerState = PlayerState.DASHING;
+                MusicPlayer.playOnce(MusicPlayer.DASH, 0.65f);
             }
 
             // update player's state and current actions
@@ -539,7 +542,7 @@ public abstract class Player extends GameObject {
 
     protected void startAttack() {
         attackTimer = 12;
-        
+        MusicPlayer.playOnce(MusicPlayer.SWORD_SWING, 0.75f);
     }
 
     protected void playerAttacking() {
@@ -591,6 +594,7 @@ public abstract class Player extends GameObject {
     // player JUMPING state logic
     protected void playerJumping() {
         if (previousAirGroundState == AirGroundState.GROUND && airGroundState == AirGroundState.GROUND) {
+            MusicPlayer.playOnce(MusicPlayer.JUMP, 0.7f);
 
             currentAnimationName = facingDirection == Direction.RIGHT ? "JUMP_RIGHT" : "JUMP_LEFT";
 
@@ -648,6 +652,13 @@ public abstract class Player extends GameObject {
     }
 
     public void bounce(float force) {
+        bounce(force, true);
+    }
+
+    public void bounce(float force, boolean playBounceSound) {
+        if (playBounceSound) {
+            MusicPlayer.playOnce(MusicPlayer.BOUNCE, 0.65f);
+        }
         jumpForce = force;
         jumpHeld = false;
         momentumY = 0;
@@ -816,6 +827,7 @@ public abstract class Player extends GameObject {
             return;
         }
 
+        MusicPlayer.playOnce(MusicPlayer.LEVEL_COMPLETE, 0.8f);
         levelState = LevelState.LEVEL_COMPLETED;
         currentAnimationName = facingDirection == Direction.RIGHT ? "STAND_RIGHT" : "STAND_LEFT";
         for (PlayerListener listener : listeners) {
