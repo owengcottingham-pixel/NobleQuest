@@ -22,6 +22,7 @@ public class WanderingMonk extends NPC {
     private static final int SMOKE_TIME = 60;
 
     private static String savedMap = null;
+    private static String leverPulledMap = null;
     private static float savedX, savedY;
 
     private final float homeX, homeY;
@@ -88,6 +89,16 @@ public class WanderingMonk extends NPC {
 
     public static void clearCheckpoint() {
         savedMap = null;
+        leverPulledMap = null;
+    }
+
+    // A pulled lever is remembered for as long as the checkpoint is, so dying doesn't reset it.
+    public static void markLeverPulled(String mapName) {
+        leverPulledMap = mapName;
+    }
+
+    public static boolean isLeverPulled(String mapName) {
+        return mapName.equals(leverPulledMap);
     }
 
     private boolean isSavedHere() {

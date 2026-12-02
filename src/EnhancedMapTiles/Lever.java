@@ -37,6 +37,10 @@ public class Lever extends EnhancedMapTile {
         return frames;
     }
 
+    public void setPulled() {
+        setCurrentAnimationName("DOWN");
+    }
+
     @Override
     public void update(Player player) {
         super.update(player);

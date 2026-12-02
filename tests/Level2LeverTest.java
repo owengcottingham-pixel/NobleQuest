@@ -173,5 +173,22 @@ public class Level2LeverTest {
             throw new AssertionError("Lever should stay down");
         }
         setInteract(input, false);
+
+        // dying reloads the level: the lever must stay pulled and the barrier open
+        Level2 reloaded = new Level2();
+        for (EnhancedMapTile tile : reloaded.getEnhancedMapTiles()) {
+            if (tile instanceof Lever && !((Lever) tile).getCurrentAnimationName().equals("DOWN")) {
+                throw new AssertionError("Lever reset after reload");
+            }
+            if (tile instanceof StoneBarrier && tile.getTileType() != TileType.PASSABLE) {
+                throw new AssertionError("Barrier closed again after reload");
+            }
+        }
+        NPCs.WanderingMonk.clearCheckpoint();
+        for (EnhancedMapTile tile : new Level2().getEnhancedMapTiles()) {
+            if (tile instanceof StoneBarrier && tile.getTileType() != TileType.NOT_PASSABLE) {
+                throw new AssertionError("Lever state survived a fresh start");
+            }
+        }
     }
 }

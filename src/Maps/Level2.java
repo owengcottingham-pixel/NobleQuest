@@ -211,7 +211,16 @@ public class Level2 extends Map {
         StoneBarrier barrier = new StoneBarrier(getMapTile(89, 138).getLocation(),
             tileset.getSubImage(0, 0), 5, tileset.getTileScale());
         enhancedMapTiles.add(barrier);
-        enhancedMapTiles.add(new Lever(getMapTile(28, 136).getLocation(), barrier::open));
+        String mapName = getClass().getSimpleName();
+        Lever lever = new Lever(getMapTile(28, 136).getLocation(), () -> {
+            barrier.open();
+            WanderingMonk.markLeverPulled(mapName);
+        });
+        if (WanderingMonk.isLeverPulled(mapName)) {
+            barrier.open();
+            lever.setPulled();
+        }
+        enhancedMapTiles.add(lever);
 
         MapTile coinTile = getMapTile(29, 138);
         if (coinTile != null) {
