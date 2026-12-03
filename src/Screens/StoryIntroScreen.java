@@ -14,7 +14,10 @@ public class StoryIntroScreen extends Screen {
 
     private final ScreenCoordinator screenCoordinator;
 
-    // LEVEL 1 STORY IMAGES
+    // ==========================================
+    // LEVEL 1 STORY
+    // ==========================================
+
     private static final String[] IMAGE_FILES = {
         "StoryIntro1.png",
         "StoryIntro2.png",
@@ -23,7 +26,6 @@ public class StoryIntroScreen extends Screen {
         "StoryIntro5.png"
     };
 
-    // LEVEL 1 STORY TEXT
     private static final String[] STORY_TEXT = {
         "All your life, you have been told tales of a place beyond the mountains.",
         "A village inhabited by elders who possess infinite wisdom.",
@@ -32,30 +34,50 @@ public class StoryIntroScreen extends Screen {
         "And so, the journey begins... a Noble Quest."
     };
 
-    // LEVEL 2 STORY IMAGES
+    // ==========================================
+    // LEVEL 2 STORY
+    // ==========================================
+
     private static final String[] LEVEL_2_IMAGES = {
         "level2intro1.PNG",
         "level2intro2.PNG",
         "level2intro3.PNG"
     };
 
-    // LEVEL 2 STORY TEXT
     private static final String[] LEVEL_2_TEXT = {
         "Your journey has only just begun.",
         "Beyond the mountains, new dangers await.",
         "And so, your Noble Quest continues..."
     };
 
-    // LEVEL 3 STORY IMAGES
+    // ==========================================
+    // LEVEL 3 STORY - BEFORE BOSS FIGHT
+    // ==========================================
+
     private static final String[] LEVEL_3_IMAGES = {
+        "level2intro2.PNG",
+        "level2intro2.PNG",
+        "level2intro2.PNG"
+    };
+
+    private static final String[] LEVEL_3_TEXT = {
+        "The air grows hotter as you venture deeper into the cave.",
+        "As you enter a large room, a looming mass rises from the magma.",
+        "Unfurling its glowing hands, it lets out an ear-splitting roar."
+    };
+
+    // ==========================================
+    // LEVEL 4 STORY - AFTER BOSS FIGHT
+    // ==========================================
+
+    private static final String[] LEVEL_4_IMAGES = {
         "Level3Intro1.PNG",
         "Level3Intro2.PNG",
         "Level3Intro2.PNG",
         "Level3Intro3.PNG"
     };
 
-    // LEVEL 3 STORY TEXT - EDIT HERE
-    private static final String[] LEVEL_3_TEXT = {
+    private static final String[] LEVEL_4_TEXT = {
         "The beast is dead, and there is a light at the end of the tunnel.",
         "The sky is beautiful.",
         "But this is not the end of your quest.",
@@ -76,7 +98,7 @@ public class StoryIntroScreen extends Screen {
         this.storyLevel = 1;
     }
 
-    // Keep compatibility with the previous version
+    // Compatibility with previous Level 2 story
     public StoryIntroScreen(
             ScreenCoordinator screenCoordinator,
             boolean level2Story) {
@@ -99,7 +121,12 @@ public class StoryIntroScreen extends Screen {
 
         String[] imageFiles;
 
-        if (storyLevel == 3) {
+        if (storyLevel == 4) {
+
+            imageFiles = LEVEL_4_IMAGES;
+            activeStoryText = LEVEL_4_TEXT;
+
+        } else if (storyLevel == 3) {
 
             imageFiles = LEVEL_3_IMAGES;
             activeStoryText = LEVEL_3_TEXT;
@@ -145,7 +172,7 @@ public class StoryIntroScreen extends Screen {
 
                 finished = true;
 
-                // Only the original story starts a new game.
+                // Only the opening story starts a new game.
                 if (storyLevel == 1) {
                     screenCoordinator.setGameState(
                         GameState.LEVEL
