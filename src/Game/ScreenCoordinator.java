@@ -15,10 +15,13 @@ public class ScreenCoordinator extends Screen {
     protected GameState gameState;
     protected GameState previousGameState;
 
-    private StoryIntroScreen level2IntroScreen;
+    private StoryIntroScreen transitionStory;
 
-    private boolean level2IntroPlaying = false;
-    private boolean level2IntroShown = false;
+    private boolean storyPlaying = false;
+
+    private int currentStoryLevel = 1;
+
+    private boolean wasLevelIntro = false;
 
     public GameState getGameState() {
         return gameState;
@@ -33,23 +36,24 @@ public class ScreenCoordinator extends Screen {
 
         gameState = GameState.MENU;
 
-        level2IntroPlaying = false;
-        level2IntroShown = false;
-        level2IntroScreen = null;
+        storyPlaying = false;
+        transitionStory = null;
+        currentStoryLevel = 1;
+        wasLevelIntro = false;
     }
 
     @Override
     public void update() {
 
-        // Play the Level 2 story while gameplay is frozen.
-        if (level2IntroPlaying) {
+        // Freeze gameplay while a cutscene is playing.
+        if (storyPlaying) {
 
-            level2IntroScreen.update();
+            transitionStory.update();
 
-            if (level2IntroScreen.isFinished()) {
+            if (transitionStory.isFinished()) {
 
-                level2IntroPlaying = false;
-                level2IntroScreen = null;
+                storyPlaying = false;
+                transitionStory = null;
             }
 
             return;
@@ -65,9 +69,10 @@ public class ScreenCoordinator extends Screen {
 
                         currentScreen = new MenuScreen(this);
 
-                        level2IntroPlaying = false;
-                        level2IntroShown = false;
-                        level2IntroScreen = null;
+                        storyPlaying = false;
+                        transitionStory = null;
+                        currentStoryLevel = 1;
+                        wasLevelIntro = false;
 
                         break;
 
@@ -83,7 +88,8 @@ public class ScreenCoordinator extends Screen {
                         currentScreen =
                             new PlayLevelScreen(this);
 
-                        level2IntroShown = false;
+                        currentStoryLevel = 1;
+                        wasLevelIntro = false;
 
                         break;
 
@@ -102,10 +108,9 @@ public class ScreenCoordinator extends Screen {
 
             currentScreen.update();
 
-            // Detect the transition into Level 2.
+            // Detect transitions between levels.
             if (gameState == GameState.LEVEL
-                    && currentScreen instanceof PlayLevelScreen
-                    && !level2IntroShown) {
+                    && currentScreen instanceof PlayLevelScreen) {
 
                 PlayLevelScreen playScreen =
                     (PlayLevelScreen) currentScreen;
@@ -113,18 +118,35 @@ public class ScreenCoordinator extends Screen {
                 Object state =
                     playScreen.getPlayLevelScreenState();
 
-                if ("LEVEL_INTRO".equals(String.valueOf(state))) {
+                boolean isLevelIntro =
+                    "LEVEL_INTRO".equals(String.valueOf(state));
 
-                    level2IntroScreen =
-                        new StoryIntroScreen(this, true);
+                // Only trigger once when entering LEVEL_INTRO.
+                if (isLevelIntro && !wasLevelIntro) {
 
-                    level2IntroScreen.initialize();
+                    wasLevelIntro = true;
 
-                    level2IntroPlaying = true;
-                    level2IntroShown = true;
+                    currentStoryLevel++;
 
-                    return;
+                    // Play the Level 2 or Level 3 cutscene.
+                    if (currentStoryLevel == 2
+                            || currentStoryLevel == 3) {
+
+                        transitionStory =
+                            new StoryIntroScreen(
+                                this,
+                                currentStoryLevel
+                            );
+
+                        transitionStory.initialize();
+
+                        storyPlaying = true;
+
+                        return;
+                    }
                 }
+
+                wasLevelIntro = isLevelIntro;
             }
 
         } while (previousGameState != gameState);
@@ -133,10 +155,9 @@ public class ScreenCoordinator extends Screen {
     @Override
     public void draw(GraphicsHandler graphicsHandler) {
 
-        if (level2IntroPlaying
-                && level2IntroScreen != null) {
+        if (storyPlaying && transitionStory != null) {
 
-            level2IntroScreen.draw(graphicsHandler);
+            transitionStory.draw(graphicsHandler);
 
         } else {
 

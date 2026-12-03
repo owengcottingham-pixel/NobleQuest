@@ -14,7 +14,7 @@ public class StoryIntroScreen extends Screen {
 
     private final ScreenCoordinator screenCoordinator;
 
-    // ORIGINAL STORY IMAGES
+    // LEVEL 1 STORY IMAGES
     private static final String[] IMAGE_FILES = {
         "StoryIntro1.png",
         "StoryIntro2.png",
@@ -23,7 +23,7 @@ public class StoryIntroScreen extends Screen {
         "StoryIntro5.png"
     };
 
-    // ORIGINAL STORY TEXT - EDIT HERE
+    // LEVEL 1 STORY TEXT
     private static final String[] STORY_TEXT = {
         "All your life, you have been told tales of a place beyond the mountains.",
         "A village inhabited by elders who possess infinite wisdom.",
@@ -39,11 +39,27 @@ public class StoryIntroScreen extends Screen {
         "level2intro3.PNG"
     };
 
-    // LEVEL 2 STORY TEXT - EDIT HERE
+    // LEVEL 2 STORY TEXT
     private static final String[] LEVEL_2_TEXT = {
-        "At long last, you have reached the caves in the mountains",
-        "Legends tell of fearsome beasts within.",
-        "Only one way to know for sure."
+        "Your journey has only just begun.",
+        "Beyond the mountains, new dangers await.",
+        "And so, your Noble Quest continues..."
+    };
+
+    // LEVEL 3 STORY IMAGES
+    private static final String[] LEVEL_3_IMAGES = {
+        "Level3Intro1.PNG",
+        "Level3Intro2.PNG",
+        "Level3Intro2.PNG",
+        "Level3Intro3.PNG"
+    };
+
+    // LEVEL 3 STORY TEXT - EDIT HERE
+    private static final String[] LEVEL_3_TEXT = {
+        "The beast is dead, and there is a light at the end of the tunnel.",
+        "The sky is beautiful.",
+        "But this is not the end of your quest.",
+        "Time for a leap of faith."
     };
 
     private BufferedImage[] images;
@@ -52,21 +68,30 @@ public class StoryIntroScreen extends Screen {
     private int currentImage;
     private boolean eWasPressed;
     private boolean finished;
-    private boolean level2Story;
+    private int storyLevel;
 
-    // Original opening story constructor
+    // Original opening story
     public StoryIntroScreen(ScreenCoordinator screenCoordinator) {
         this.screenCoordinator = screenCoordinator;
-        this.level2Story = false;
+        this.storyLevel = 1;
     }
 
-    // Level 2 story constructor
+    // Keep compatibility with the previous version
     public StoryIntroScreen(
             ScreenCoordinator screenCoordinator,
             boolean level2Story) {
 
         this.screenCoordinator = screenCoordinator;
-        this.level2Story = level2Story;
+        this.storyLevel = level2Story ? 2 : 1;
+    }
+
+    // Select a specific level's story
+    public StoryIntroScreen(
+            ScreenCoordinator screenCoordinator,
+            int storyLevel) {
+
+        this.screenCoordinator = screenCoordinator;
+        this.storyLevel = storyLevel;
     }
 
     @Override
@@ -74,10 +99,18 @@ public class StoryIntroScreen extends Screen {
 
         String[] imageFiles;
 
-        if (level2Story) {
+        if (storyLevel == 3) {
+
+            imageFiles = LEVEL_3_IMAGES;
+            activeStoryText = LEVEL_3_TEXT;
+
+        } else if (storyLevel == 2) {
+
             imageFiles = LEVEL_2_IMAGES;
             activeStoryText = LEVEL_2_TEXT;
+
         } else {
+
             imageFiles = IMAGE_FILES;
             activeStoryText = STORY_TEXT;
         }
@@ -113,8 +146,7 @@ public class StoryIntroScreen extends Screen {
                 finished = true;
 
                 // Only the original story starts a new game.
-                // The Level 2 story resumes existing gameplay.
-                if (!level2Story) {
+                if (storyLevel == 1) {
                     screenCoordinator.setGameState(
                         GameState.LEVEL
                     );
