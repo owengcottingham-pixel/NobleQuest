@@ -121,16 +121,16 @@ public class ScreenCoordinator extends Screen {
                 boolean isLevelIntro =
                     "LEVEL_INTRO".equals(String.valueOf(state));
 
-                // Only trigger once when entering LEVEL_INTRO.
+                // Only trigger once per level transition.
                 if (isLevelIntro && !wasLevelIntro) {
 
                     wasLevelIntro = true;
 
                     currentStoryLevel++;
 
-                    // Play the Level 2 or Level 3 cutscene.
+                    // Play cutscenes before Levels 2 and 4.
                     if (currentStoryLevel == 2
-                            || currentStoryLevel == 3) {
+                            || currentStoryLevel == 4) {
 
                         transitionStory =
                             new StoryIntroScreen(
